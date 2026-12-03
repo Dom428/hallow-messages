@@ -1,0 +1,30 @@
+# Hallow Messages - roadmap
+
+## 1.0 (this version)
+- Talks only to Hallow Remote 1.31's family pipe (`msg-*`); states for Remote not installed / not running / too old, not paired,
+  Messages off, SMS permission missing, some permissions missing, phone away, Remote gone mid-session
+- Conversation list: names, photos, snippet, time, unread, local pins, search (list at once + `msg-search` across every text)
+- Conversation: bubbles, day lines, group senders, sent / delivered / sending / failed + Retry, MMS pictures inline (click opens),
+  links opened only on click (http / https only), copy, older pages
+- Compose: Enter sends, Shift+Enter newline, GSM-7 / UCS-2 character and segment counter, drafts per conversation, 2-minute
+  timeout to "failed"; New message to a number or a contact
+- Phone notifications: live (`msg-watch`), inline reply (`msg-reply`), Dismiss, Clear all (asks)
+- Incoming call notice with Decline (`msg-decline-call`)
+- Own corner notices for texts and calls, quiet during games (one summary afterwards), read marks kept on this PC
+- Settings: notices, preview, start with Windows in the tray (off by default), close to tray, look, Forget everything (`msg-forget`)
+- Family pipe, status.json (counts only), theme.json light / dark + accent, crash reports, own updates (Dom428/hallow-messages),
+  --snap, tests against a fake Remote pipe
+
+## Not verified yet
+- Against the real Hallow Remote 1.31 (built in parallel): the exact JSON of each `msg-*` answer and event. Hallow Messages reads
+  the names the contract gives plus common alternatives; the shapes it expects are in `src/Model.cs` / `src/Remote.cs`.
+  Open questions for Remote: does `msg-status` carry the current notifications (assumed: `notifications:[...]`), the send result
+  event's name (`sent` / `send-result` with `jobId`), and whether `msg-watch` takes a cursor (sent back only when Remote gives one)
+- A real phone end to end (Remote for Android 1.8): sending, delivery reports, MMS fetch, RemoteInput replies, call decline
+- The corner notices and the tray by hand on a real desktop; game detection while texts arrive
+
+## Next
+- Sending a picture (MMS) when Remote for Android can do it without being the default SMS app
+- Hallow Hub card and Hallow Setup / Updates listing
+- Marking a text read on the phone too, if Android ever allows it for non-default apps
+- Contact photos cached in memory across windows; a contacts picker for New message (when Remote offers `msg-contacts`)

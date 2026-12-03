@@ -1,0 +1,5 @@
+# build output
+HallowMessages.exe
+tests/MessagesTests.exe
+snaps/
+package/HallowMessages.exe

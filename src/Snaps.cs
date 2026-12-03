@@ -1,0 +1,129 @@
+// Hallow Messages - "--snap <folder>": every screen drawn to PNGs in dark and light, at 1100 and 600 px wide (600 = a narrow window:
+// the list or the conversation), from the made-up phone in Demo.cs (an in-process stand-in: nothing is asked, nothing is sent,
+// nothing is saved, no pipe, no tray icon, no notice on the screen). The drawn MMS picture goes to <folder>\demo.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace HallowMessages
+{
+    public static class Snaps
+    {
+        static string pic;
+        public static void All(Application app, string dir)
+        {
+            Directory.CreateDirectory(dir);
+            pic = new DemoRemote().MakeImage(Path.Combine(dir, "demo"));
+            AskSpec asked = null;
+            Ask.Answer = s => { asked = s; return false; };   // dialogs are captured and drawn on purpose below, never shown
+            foreach (var light in new[] { false, true })
+            {
+                Look.IsLight = light; Accent.Hex = Accent.Own; Program.LoadTheme(app);
+                var look = light ? "light" : "dark";
+                foreach (var wide in new[] { 1100, 600 })
+                {
+                    bool narrow = wide < MainWindow.NarrowBelow;
+                    double h = wide == 1100 ? 760 : 700; var tag = look + "-" + wide;
+                    Controller c; MainWindow w; DemoRemote r;
+                    // the conversation list and a conversation with a picture and a link
+                    Make(wide, null, out c, out w, out r);
+                    if (narrow) { Save(w, dir, "list-" + tag, wide, h); }
+                    c.OpenThread(c.Threads.First(t => t.Id == "t1")); w.Rebuild();
+                    Save(w, dir, "messages-" + tag, wide, h);
+                    Done(w);
+                    // a group conversation
+                    Make(wide, null, out c, out w, out r);
+                    c.OpenThread(c.Threads.First(t => t.Id == "t3")); w.Rebuild(); Save(w, dir, "group-" + tag, wide, h); Done(w);
+                    // sending and failed (and the counter with a long text in the box)
+                    Make(wide, null, out c, out w, out r);
+                    c.OpenThread(c.Threads.First(t => t.Id == "t2"));
+                    r.SendMode = "later"; c.SendText("On my way, see you in ten minutes");
+                    r.SendMode = "fail"; c.SendText("Can you bring the spare helmet?");
+                    w.Rebuild(); w.SetDraft("Also, do you still have the pump? Mine broke on the last ride and the shop is closed until Monday, so I'd borrow yours if that's OK."); w.Rebuild();
+                    Save(w, dir, "compose-sending-failed-" + tag, wide, h);
+                    Done(w);
+                    // search across every text
+                    Make(wide, null, out c, out w, out r);
+                    w.SetSearch("route"); c.SetQuery("route"); w.Rebuild(); Save(w, dir, "search-" + tag, wide, h); Done(w);
+                    // a new message
+                    Make(wide, null, out c, out w, out r);
+                    c.StartNew(); c.NewTo = "jor"; w.Rebuild(); Save(w, dir, "new-message-" + tag, wide, h); Done(w);
+                    // phone notifications, one with its reply box open
+                    Make(wide, null, out c, out w, out r);
+                    w.Go("notifications"); w.OpenReply(c.Notices.First().Key); w.SetReply(c.Notices.First().Key, "Sure, I'm by the window");
+                    Save(w, dir, "notifications-reply-" + tag, wide, h);
+                    asked = null; c.ClearAll();
+                    if (asked != null) { Ask.SnapOver(w, asked); Save(w, dir, "dialog-clear-all-" + tag, wide, h); }
+                    Done(w);
+                    // an incoming call: the bar in the window, and the corner notice
+                    Make(wide, null, out c, out w, out r);
+                    c.ApplyEvents(new List<Dictionary<string, object>> { new Dictionary<string, object> { { "kind", "call" }, { "state", "ringing" }, { "number", DemoRemote.Num(42) } } });
+                    c.OpenThread(c.Threads.First(t => t.Id == "t1")); w.Rebuild();
+                    Save(w, dir, "call-" + tag, wide, h);
+                    Done(w);
+                    if (!narrow)
+                    {
+                        SaveCard(dir, "toast-call-" + look, Toasts.CallCard("Alex Rivera", null, null, null));
+                        SaveCard(dir, "toast-text-" + look, Toasts.TextCard("Bike club", "Ride moved to 9:30 because of the rain forecast", null, null));
+                    }
+                    // settings, and Forget everything
+                    Make(wide, null, out c, out w, out r);
+                    w.Go("settings"); Save(w, dir, "settings-" + tag, wide, h); Save(w, dir, "settings-full-" + tag, wide, 0);
+                    asked = null; c.Forget();
+                    if (asked != null) { Ask.SnapOver(w, asked); Save(w, dir, "dialog-forget-" + tag, wide, h); }
+                    Done(w);
+                    // every state before there's anything to show
+                    foreach (var st in new[] { "not-installed", "not-running", "too-old", "not-paired", "messages-off", "no-sms-permission", "checking" })
+                    {
+                        Make(wide, st, out c, out w, out r);
+                        Save(w, dir, "state-" + st + "-" + tag, wide, h);
+                        if (st == "not-running") { w.Go("notifications"); Save(w, dir, "state-not-running-notifications-" + tag, wide, h); }
+                        Done(w);
+                    }
+                    // some permissions missing (no names, no notifications), and the phone away
+                    Make(wide, "partial", out c, out w, out r);
+                    Save(w, dir, "state-partial-permissions-" + tag, wide, h);
+                    w.Go("notifications"); Save(w, dir, "state-notification-access-off-" + tag, wide, h); Done(w);
+                    Make(wide, "offline", out c, out w, out r); c.OpenThread(c.Threads.First(t => t.Id == "t2")); w.Rebuild();
+                    Save(w, dir, "state-phone-offline-" + tag, wide, h); Done(w);
+                    Make(wide, "empty", out c, out w, out r); Save(w, dir, "state-no-texts-" + tag, wide, h);
+                    w.Go("notifications"); Save(w, dir, "state-no-notifications-" + tag, wide, h); Done(w);
+                    Make(wide, "lost", out c, out w, out r); Save(w, dir, "state-remote-stopped-" + tag, wide, h); Done(w);
+                }
+            }
+        }
+        static void Save(MainWindow w, string dir, string name, double wide, double h) { Snap.Save(w, Path.Combine(dir, name + ".png"), wide, h); }
+        static void SaveCard(string dir, string name, FrameworkElement card)
+        {
+            var win = new Window { Content = new Border { Child = card, Padding = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left } };
+            Ui.Prepare(win);
+            Snap.Save(win, Path.Combine(dir, name + ".png"), 396, 0);
+            win.Close();
+        }
+        static void Make(double wide, string state, out Controller c, out MainWindow w, out DemoRemote r)
+        {
+            r = new DemoRemote { MmsFile = pic };
+            switch (state)
+            {
+                case "not-installed": r.Running = false; r.IsInstalled = false; break;
+                case "not-running": r.Running = false; break;
+                case "too-old": r.Version = "1.30"; break;
+                case "not-paired": r.Paired = false; break;
+                case "messages-off": r.MessagesOn = false; break;
+                case "no-sms-permission": r.CanRead = false; break;
+                case "partial": r.Contacts = false; r.NoticeAccess = false; break;
+                case "offline": r.PhoneOnline = false; break;
+                case "empty": r.ClearAll(); break;
+            }
+            c = new Controller(new World { Remote = r, Games = new FakeGames(), Shell = new FakeShell() }, new MessagesSettings(), new LocalState(), true, true);
+            c.Now = () => DemoRemote.Now;
+            if (state != "checking") c.Connect();
+            if (state == "lost") { r.Running = false; c.Connect(); }
+            w = new MainWindow(c) { Width = wide }; c.Win = w; w.Rebuild();
+        }
+        static void Done(MainWindow w) { w.ClosingForQuit = true; w.Close(); }
+    }
+}
