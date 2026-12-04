@@ -1,6 +1,17 @@
 # Hallow Messages - roadmap
 
-## 1.0 (this version)
+## 1.1 (this version)
+- Pop-ups for new texts (`src/Controller11.cs`, `src/Toasts.cs`): own corner cards (never a MessageBox / Windows toast), sender,
+  text, picture thumbnail, reply box + Send, Mark as read, Open; one per conversation, newest on top, three at most; auto-close after
+  12 s idle (paused while pointed at / typing / sending); only while running (window or tray)
+- No pop-ups during a full-screen game (game list + SHQueryUserNotificationState busy / D3D full screen / presentation) or Do Not
+  Disturb / Focus Assist (WNF quiet-hours profile, QUNS quiet time, "Get notifications" off) - counted, one line afterwards
+- Settings: pop-ups on / off, "Hide message text in pop-ups"
+- Groups (`src/Groups11.cs`): title from the people or the group's name, member line, sender label per incoming text (fromName >
+  members > one-to-one conversation's name > number), replies to everyone through `msg-send` with a comma list (Remote 1.31.1
+  `send-group` job -> Remote for Android 1.8.1 sends one MMS group text); with an older Remote / phone app the box says why
+
+## 1.0
 - Talks only to Hallow Remote 1.31's family pipe (`msg-*`); states for Remote not installed / not running / too old, not paired,
   Messages off, SMS permission missing, some permissions missing, phone away, Remote gone mid-session
 - Conversation list: names, photos, snippet, time, unread, local pins, search (list at once + `msg-search` across every text)
@@ -16,6 +27,10 @@
   --snap, tests against a fake Remote pipe
 
 ## Not verified yet
+- 1.1 on a real PC: Do Not Disturb / Focus Assist detection on Windows 11 24H2 (the WNF state is undocumented), typing in a pop-up
+  that wasn't activated (it takes focus when clicked), pop-ups staying out of a real full-screen game
+- 1.1 with a real phone: group member names and per-text senders from a real MMS group, and a group reply arriving as ONE group
+  text for everyone (Remote for Android 1.8.1 builds the MMS itself - carrier MMS settings, mobile data)
 - Against the real Hallow Remote 1.31 (built in parallel): the exact JSON of each `msg-*` answer and event. Hallow Messages reads
   the names the contract gives plus common alternatives; the shapes it expects are in `src/Model.cs` / `src/Remote.cs`.
   Open questions for Remote: does `msg-status` carry the current notifications (assumed: `notifications:[...]`), the send result

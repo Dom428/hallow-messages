@@ -135,7 +135,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.0.0.0" && FileVersion() == "1.0.0.0" && Program.Version == "1.0", "version 1.0 / FileVersion 1.0.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.1.0.0" && FileVersion() == "1.1.0.0" && Program.Version == "1.1", "version 1.1 / FileVersion 1.1.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();
@@ -158,6 +158,9 @@ namespace HallowMessages.Tests
                 SettingsDefaults();
                 UpdateCheck();
                 UiSmoke();
+                GroupRules();
+                GroupSending();
+                Popups();
             }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             Family.Stopping = true;

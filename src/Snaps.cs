@@ -37,6 +37,9 @@ namespace HallowMessages
                     // a group conversation
                     Make(wide, null, out c, out w, out r);
                     c.OpenThread(c.Threads.First(t => t.Id == "t3")); w.Rebuild(); Save(w, dir, "group-" + tag, wide, h); Done(w);
+                    // 1.1: the same group with an older phone app (no group replies yet - the box says why)
+                    Make(wide, null, out c, out w, out r); r.GroupSend = false; c.Connect();
+                    c.OpenThread(c.Threads.First(t => t.Id == "t3")); w.Rebuild(); Save(w, dir, "group-older-phone-" + tag, wide, h); Done(w);
                     // sending and failed (and the counter with a long text in the box)
                     Make(wide, null, out c, out w, out r);
                     c.OpenThread(c.Threads.First(t => t.Id == "t2"));
@@ -67,7 +70,27 @@ namespace HallowMessages
                     if (!narrow)
                     {
                         SaveCard(dir, "toast-call-" + look, Toasts.CallCard("Alex Rivera", null, null, null));
-                        SaveCard(dir, "toast-text-" + look, Toasts.TextCard("Bike club", "Ride moved to 9:30 because of the rain forecast", null, null));
+                        SaveCard(dir, "toast-text-" + look, Toasts.TextCard("Hallow Messages", "2 new texts while you played", null, null));
+                        // 1.1: the pop-ups - a stack (newest on top: a group text, a picture, two texts from one person), text hidden, and a
+                        // group whose phone app is too old to reply to everyone
+                        foreach (var kind in new[] { "popups", "popup-hidden-text", "popup-group-older-phone" })
+                        {
+                            Make(wide, null, out c, out w, out r);
+                            if (kind == "popup-group-older-phone") { r.GroupSend = false; c.Connect(); }
+                            if (kind == "popup-hidden-text") c.S.ShowPreview = false;
+                            if (kind == "popups")
+                            {
+                                c.ApplyEvents(new List<Dictionary<string, object>> { r.IncomingText("t2", DemoRemote.Num(17), "Are you still coming tonight?") });
+                                c.ApplyEvents(new List<Dictionary<string, object>> { r.IncomingText("t2", DemoRemote.Num(17), "I saved you a seat by the window") });
+                                c.ApplyEvents(new List<Dictionary<string, object>> { r.IncomingText("t1", DemoRemote.Num(42), "Sunrise from the top!", new Dictionary<string, object> { { "partId", "p7" }, { "mime", "image/png" }, { "size", 120000 } }) });
+                            }
+                            if (kind != "popup-group-older-phone" && kind != "popups") c.ApplyEvents(new List<Dictionary<string, object>> { r.IncomingText("t1", DemoRemote.Num(42), "The code for the door is 4417") });
+                            c.ApplyEvents(new List<Dictionary<string, object>> { r.IncomingText("t3", DemoRemote.Num(31), "Ride moved to 9:30 because of the rain forecast - meet at the bakery") });
+                            var stack = new StackPanel();
+                            foreach (var p in c.Popups) { var box = new TextBox(); if (kind == "popups" && p == c.Popups[0]) box.Text = "Count me in, see you there"; stack.Children.Add(Toasts.PopupCard(c, p, box)); }
+                            SaveCard(dir, kind + "-" + look, stack);
+                            Done(w);
+                        }
                     }
                     // settings, and Forget everything
                     Make(wide, null, out c, out w, out r);
@@ -98,9 +121,9 @@ namespace HallowMessages
         static void Save(MainWindow w, string dir, string name, double wide, double h) { Snap.Save(w, Path.Combine(dir, name + ".png"), wide, h); }
         static void SaveCard(string dir, string name, FrameworkElement card)
         {
-            var win = new Window { Content = new Border { Child = card, Padding = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left } };
+            var win = new Window { Content = new Border { Child = card, Padding = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left, Background = new System.Windows.Media.SolidColorBrush(Look.IsLight ? System.Windows.Media.Color.FromRgb(0xC9, 0xD3, 0xDF) : System.Windows.Media.Color.FromRgb(0x2B, 0x33, 0x40)) } };   // a plain desktop behind
             Ui.Prepare(win);
-            Snap.Save(win, Path.Combine(dir, name + ".png"), 396, 0);
+            Snap.Save(win, Path.Combine(dir, name + ".png"), 420, 0);
             win.Close();
         }
         static void Make(double wide, string state, out Controller c, out MainWindow w, out DemoRemote r)

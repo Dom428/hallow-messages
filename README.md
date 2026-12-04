@@ -9,7 +9,22 @@ It's part of the Hallow family: a window with a tray icon, light and dark looks 
 `status.json` (counts only), crash reports that stay on this PC, and its own updates from GitHub that ask first.
 
 **Needs:** Hallow Remote 1.31 or newer on this PC, paired with Remote for Android 1.8 or newer, with *Messages on your PC*
-switched on in the phone app.
+switched on in the phone app. Replying to a **group** text needs Hallow Remote 1.31.1 and Remote for Android 1.8.1.
+
+## What's new in 1.1
+
+- **Pop-ups for new texts, with quick reply** - a small card in the bottom-right corner of the screen, in the app's own look: who
+  it's from, the text, the picture (small), a **Reply** box with **Send**, **Mark as read** and **Open**. One per conversation (a
+  second text from the same people updates it - "2 new messages"), the newest on top, three at most; each goes away by itself after
+  a few seconds unless you point at it or type in it. They come while Hallow Messages runs - with the window closed too, as long as
+  it's in the tray.
+- **Quiet when it should be** - no pop-ups while a full-screen game runs or while Windows' **Do Not Disturb / Focus Assist** is on;
+  those texts are counted and you get one line afterwards. Settings > *Pop-ups on this PC*: turn pop-ups off, or **Hide message
+  text in pop-ups** (only who it's from - no words, no picture).
+- **Group texts shown properly** - a group is called by its people ("Casey, Robin and +1 555-0158"), or by its name if it has one;
+  the line under the title lists everyone; each text in it says who wrote it (in their own colour). A reply goes to **everyone, as
+  one group text** from your phone (needs Hallow Remote 1.31.1 + Remote for Android 1.8.1; with older ones the reply box says so
+  and nothing is sent).
 
 ## What's new in 1.0
 

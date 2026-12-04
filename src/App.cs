@@ -25,14 +25,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.0";
+        public const string Version = "1.1";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -67,7 +67,7 @@ namespace HallowMessages
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; LoadTheme(app);
             app.DispatcherUnhandledException += (s, e) => { Crash.Write(e.Exception, "window"); e.Handled = true; Environment.Exit(1); };
             // test mode: the same real parts; Remote is then a test-only pipe, links / pictures / the clipboard are never touched
-            var c = new Controller(new World { Remote = new PipeRemote(), Games = new RealGames(), Net = new RealNet(), Shell = new RealShell() }, startS, LocalState.Load(), false, false);
+            var c = new Controller(new World { Remote = new PipeRemote(), Games = new RealGames(), Quiet = new RealQuiet(), Net = new RealNet(), Shell = new RealShell() }, startS, LocalState.Load(), false, false);
             c.Start(!tray);
             app.Run();
             GC.KeepAlive(mutex);
@@ -108,9 +108,9 @@ namespace HallowMessages
     }
 
     // everything outside the app, swappable: the real ones, the made-up phone for --snap (Demo.cs), the tests' stand-ins
-    public class World { public IRemote Remote; public IGameCheck Games; public INet Net; public IShell Shell; }
+    public class World { public IRemote Remote; public IGameCheck Games; public IQuietCheck Quiet; public INet Net; public IShell Shell; }   // Quiet: Do Not Disturb / Focus Assist (1.1)
 
-    public class Controller
+    public partial class Controller
     {
         public static Controller Current;
         public readonly MessagesSettings S; public readonly LocalState L; public readonly World W; public readonly RemoteLink Link;
@@ -155,7 +155,7 @@ namespace HallowMessages
             if (!Paths.TestMode && (!DateTime.TryParse(S.LastUpdateCheck, out lastCheck) || (DateTime.Now - lastCheck).TotalHours > 20)) CheckForUpdate(false);
             WriteStatus(true);
         }
-        public void Fire() { var h = Changed; if (h != null) h(); WriteStatus(false); }
+        public void Fire() { var h = Changed; if (h != null) h(); WriteStatus(false); if (!Inline && Popups.Count > 0) Toasts.Sync(this); }
         public void Say(string msg) { Message = msg; Fire(); }
         void OnUi(Action a) { if (Inline || ui.CheckAccess()) a(); else ui.BeginInvoke(a); }
         bool OnUiWait(Action a) { if (Inline || ui.CheckAccess()) { a(); return true; } var op = ui.BeginInvoke(a); return op.Wait(TimeSpan.FromSeconds(10)) == DispatcherOperationStatus.Completed; }
@@ -165,8 +165,9 @@ namespace HallowMessages
             if (Inline) return;
             new Thread(() =>
             {
-                bool g = false; try { g = W.Games.Running(); } catch { }
-                ui.BeginInvoke(new Action(() => SetGame(g)));
+                bool g = false, q = false; try { g = W.Games.Running(); } catch { }
+                try { q = W.Quiet != null && W.Quiet.Quiet(); } catch { }
+                ui.BeginInvoke(new Action(() => { SetGame(g); SetQuiet(q); }));
             }) { IsBackground = true }.Start();
         }
         // notices wait while a game runs; afterwards one quiet "N new texts while you played"
@@ -174,7 +175,7 @@ namespace HallowMessages
         {
             if (g == GameNow) return;
             GameNow = g;
-            if (!g && MissedWhileGame > 0) { var n = MissedWhileGame; MissedWhileGame = 0; Toast("text", "Hallow Messages", Fmt.Count(n, "new text") + " while you played", null); }
+            if (!g && MissedWhileGame > 0) { var n = MissedWhileGame; MissedWhileGame = 0; if (S.Notifications) Note("Hallow Messages", Fmt.Count(n, "new text") + " while you played"); }
             Fire();
         }
 
@@ -219,6 +220,7 @@ namespace HallowMessages
                 long read; if (L.ReadUpTo.TryGetValue(c.Id, out read) && read >= J.UnixMs(c.Date)) c.Unread = 0;
             }
             if (append) Threads.AddRange(l.Where(c => !Threads.Any(x => x.Id == c.Id))); else Threads = l;
+            foreach (var c in Threads.Where(x => x.Group)) Groups.Fill(c, Threads);   // 1.1: names for a group's people from older Remotes too
             ThreadsMore = more; ThreadsLoaded = true;
             if (Open != null && Open.Id != null) { var same = Threads.FirstOrDefault(c => c.Id == Open.Id); if (same != null) { same.Unread = 0; Open = same; } }
         }
@@ -273,6 +275,7 @@ namespace HallowMessages
             long t = J.UnixMs(c.Date == DateTime.MinValue ? Now() : c.Date); long old;
             if (!L.ReadUpTo.TryGetValue(c.Id, out old) || old < t) { L.ReadUpTo[c.Id] = t; L.Save(); }
             if (c.Unread != 0) { c.Unread = 0; Fire(); }
+            PopupRead(c.Id);
         }
         public void MarkAllRead() { foreach (var c in Threads.Where(x => x.Unread > 0).ToList()) MarkRead(c); }
         public void TogglePin(Conversation c)
@@ -329,12 +332,7 @@ namespace HallowMessages
                 if (ex != null) { OpenThread(ex); threadId = ex.Id; }
                 else { NewMode = false; Open = new Conversation { Id = null, Addresses = new List<string> { to }, Date = Now() }; OpenMsgs = new List<Message>(); }
             }
-            else
-            {
-                if (Open == null) return "Pick a conversation first.";
-                to = Open.To; threadId = Open.Id;
-                if (string.IsNullOrEmpty(to)) return "This conversation has no number to send to.";
-            }
+            else { Message sent; return SendTo(Open, text, out sent); }   // 1.1: the same way a pop-up's reply goes (groups: to everyone)
             var m = new Message { Out = true, Status = "sending", Body = text, Date = Now(), ThreadId = threadId, ClientId = Guid.NewGuid().ToString("N").Substring(0, 12), To = to };
             OpenMsgs.Add(m); Pending.Add(m);
             if (Open != null && Open.Id != null) { Open.Snippet = text; Open.Date = m.Date; }
@@ -514,14 +512,15 @@ namespace HallowMessages
             if (viewing && !OpenMsgs.Any(x => x.Id != null && x.Id == m.Id)) { OpenMsgs.Add(m); foreach (var p in m.Mms.Where(x => x.Mime.StartsWith("image/"))) LoadMms(m, p); }
             var c = Threads.FirstOrDefault(x => x.Id == m.ThreadId);
             bool reload = false;
-            if (c == null && tc != null) { c = tc; c.Pinned = L.Pinned.Contains(c.Id); c.Unread = 0; Threads.Add(c); }
+            if (c == null && tc != null) { c = tc; c.Pinned = L.Pinned.Contains(c.Id); c.Unread = 0; Threads.Add(c); Groups.Fill(c, Threads); }
+            else if (c != null && tc != null && tc.Members.Count > 0) c.Members = tc.Members;
             if (c != null)
             {
                 c.Snippet = m.Body.Length > 0 ? m.Body : m.Mms.Count > 0 ? "Picture" : c.Snippet; if (m.Date > c.Date) c.Date = m.Date;
                 if (!m.Out) { if (looking) MarkRead(c); else c.Unread++; }
             }
             else reload = true;
-            if (!m.Out && !looking) NotifyText(c != null ? c.Title : Fmt.Number(m.From) ?? "Someone", m.Body.Length > 0 ? m.Body : "Sent a picture", m.ThreadId);
+            if (!m.Out && !looking) NotifyText(c, m);
             return reload;
         }
         void OnSendResult(Dictionary<string, object> e)
@@ -542,19 +541,13 @@ namespace HallowMessages
             }
             else { Call = null; Toasts.CloseCall(); }
         }
-        void NotifyText(string title, string text, string threadId)
-        {
-            if (!S.Notifications) return;
-            if (GameNow) { MissedWhileGame++; return; }
-            Toast("text", title, S.ShowPreview ? text : "New message", threadId);
-        }
+        // the incoming-call notice (texts: NotifyText, Controller11.cs)
         void Toast(string kind, string title, string text, string threadId)
         {
-            ToastLog.Add(new[] { kind, title, text, threadId });
-            if (ToastLog.Count > 50) ToastLog.RemoveAt(0);
+            Log(kind, title, text, threadId);
             if (Inline) return;
             LastToastThread = threadId;
-            if (kind == "call") Toasts.ShowCall(this, title); else Toasts.ShowText(this, title, text, threadId);
+            Toasts.ShowCall(this, title);
         }
         // a notice was clicked: the window on that conversation
         public void OpenFromToast(string threadId)
@@ -563,7 +556,7 @@ namespace HallowMessages
             Win.Go("messages");
             var c = threadId == null ? null : Threads.FirstOrDefault(x => x.Id == threadId);
             if (c != null) OpenThread(c);
-            Win.Bring();
+            if (!Inline) Win.Bring();
         }
 
         // ================================================================ forget
@@ -643,7 +636,7 @@ namespace HallowMessages
                 { "app", "Messages" }, { "version", Program.Version }, { "updated", Family.Time(DateTime.Now) }, { "running", !exiting },
                 { "link", State.ToString().ToLowerInvariant() }, { "remoteInstalled", State != LinkState.NotInstalled }, { "paired", Status.Paired && State != LinkState.NotPaired },
                 { "conversations", Threads.Count }, { "unread", UnreadTotal }, { "notifications", Notices.Count }, { "sending", Sending }, { "failed", Failed },
-                { "callRinging", Call != null }, { "notificationsOn", S.Notifications }, { "gameRunning", GameNow }, { "trayMode", TrayIcon != null },
+                { "callRinging", Call != null }, { "notificationsOn", S.Notifications }, { "gameRunning", GameNow }, { "quietNow", QuietNow }, { "popups", Popups.Count }, { "trayMode", TrayIcon != null },
                 { "look", Look.IsLight ? "light" : "dark" }, { "lastCrash", Crash.Last().HasValue ? Family.Time(Crash.Last().Value) : null } });
         }
         public void WriteStatus(bool force)

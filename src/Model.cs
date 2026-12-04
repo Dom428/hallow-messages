@@ -18,7 +18,9 @@ namespace HallowMessages
         public string Id, Name, Snippet; public List<string> Addresses = new List<string>();
         public DateTime Date; public int Unread; public byte[] Photo;   // the contact's photo (from the phone, when READ_CONTACTS is granted)
         public bool Pinned;                                            // local (Android keeps no pins for other apps)
-        public string Title { get { return !string.IsNullOrWhiteSpace(Name) ? Name.Trim() : Addresses.Count > 0 ? string.Join(", ", Addresses.Select(Fmt.Number)) : "Unknown"; } }
+        public List<Member> Members = new List<Member>();               // 1.1: a group's people with their names (Remote 1.31.1 / Remote for Android 1.8.1)
+        // the group's own name when it has one, else (1.1) a group is called by its people: "Casey, Robin and +1 555-0158"
+        public string Title { get { return !string.IsNullOrWhiteSpace(Name) ? Name.Trim() : Group ? Groups.Title(this) : Addresses.Count > 0 ? string.Join(", ", Addresses.Select(Fmt.Number)) : "Unknown"; } }
         public string To { get { return string.Join(",", Addresses.Select(Sms.CleanNumber).Where(a => a.Length > 0)); } }
         public bool Group { get { return Addresses.Count > 1; } }
     }
@@ -27,7 +29,7 @@ namespace HallowMessages
 
     public class Message
     {
-        public string Id, ThreadId, From, Body, Status, ClientId, Error, To, JobId;   // To / JobId: a text sent from here (for Retry and the phone's answer)
+        public string Id, ThreadId, From, FromName, Body, Status, ClientId, Error, To, JobId;   // FromName (1.1): who wrote it, in a group   // To / JobId: a text sent from here (for Retry and the phone's answer)
         public DateTime Date; public bool Out;
         public List<MmsPart> Mms = new List<MmsPart>();
         // sending (local, waiting for the phone) / sent / delivered / failed; incoming: received
@@ -61,6 +63,7 @@ namespace HallowMessages
     {
         public string Version; public bool Paired, MessagesOn, PhoneOnline = true;
         public bool CanRead = true, CanSend = true, Contacts = true, NoticeAccess = true, Calls = true, MmsSend;
+        public bool GroupSend;   // 1.1: a reply to a group goes to everyone (Hallow Remote 1.31.1 + Remote for Android 1.8.1)
         public DateTime? LastSeen; public List<PhoneNotice> Notices;
         public List<string> Missing { get { var l = new List<string>(); if (!CanRead) l.Add("read texts"); if (!CanSend) l.Add("send texts"); if (!Contacts) l.Add("contacts"); if (!NoticeAccess) l.Add("notification access"); if (!Calls) l.Add("phone calls"); return l; } }
     }
@@ -135,12 +138,18 @@ namespace HallowMessages
             var un = J.Get(d, "unread", "unreadCount");
             c.Unread = un is bool ? ((bool)un ? 1 : 0) : (int)Math.Max(0, Math.Min(9999, J.Long(d, "unread", "unreadCount") ?? 0));
             c.Photo = J.Base64(J.Str(d, "photo", "avatar"));
+            foreach (var x in J.Arr(J.Get(d, "members", "participants")))   // 1.1
+            {
+                var p = J.Obj(x); var ad = p != null ? J.Str(p, "address", "number") : x as string;
+                if (string.IsNullOrWhiteSpace(ad) || c.Members.Any(m => Sms.SameNumber(m.Address, ad) || m.Address == ad.Trim())) continue;
+                c.Members.Add(new Member { Address = ad.Trim(), Name = p != null ? Fmt.Clean(J.Str(p, "name", "displayName")) : null });
+            }
             return c;
         }
         public static Message Msg(object o)
         {
             var d = J.Obj(o); if (d == null) return null;
-            var m = new Message { Id = J.Str(d, "id", "messageId"), ThreadId = J.Str(d, "threadId", "thread_id", "thread"), From = J.Str(d, "from", "address"), Body = J.Str(d, "body", "text") ?? "", Status = J.Str(d, "status"), ClientId = J.Str(d, "clientId") };
+            var m = new Message { Id = J.Str(d, "id", "messageId"), ThreadId = J.Str(d, "threadId", "thread_id", "thread"), From = J.Str(d, "from", "address"), FromName = Fmt.Clean(J.Str(d, "fromName", "senderName")), Body = J.Str(d, "body", "text") ?? "", Status = J.Str(d, "status"), ClientId = J.Str(d, "clientId") };
             var type = (J.Str(d, "type", "direction", "box") ?? "in").ToLowerInvariant();
             m.Out = type == "out" || type == "sent" || type == "outbox" || type == "2" || type == "4" || type == "5" || type == "6";
             m.Date = J.Time(d, "date", "time") ?? DateTime.MinValue;
@@ -174,6 +183,7 @@ namespace HallowMessages
             s.PhoneOnline = J.Bool(d, "phoneOnline", "online", "connected") ?? true;
             s.LastSeen = J.Time(d, "lastSeen", "lastSync", "phoneSeen");
             s.MmsSend = J.Bool(d, "mmsSend", "canSendMms") ?? false;
+            s.GroupSend = J.Bool(d, "groupSend") ?? J.Bool(J.Obj(J.Get(d, "permissions")), "groupSend") ?? false;
             var perms = J.Obj(J.Get(d, "permissions", "granted"));
             if (perms != null)
             {

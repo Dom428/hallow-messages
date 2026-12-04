@@ -136,7 +136,7 @@ namespace HallowMessages.Tests
             Ok(t2.Unread == 1 && t2.Snippet == "Parking is full, use the street" && c.Shown()[0] == t2, "a new text: the conversation moves up with its unread count");
             Ok(c.ToastLog.Count == 1 && c.ToastLog[0][0] == "text" && c.ToastLog[0][1] == "Jordan Lee" && c.ToastLog[0][2].Contains("Parking") && c.ToastLog[0][3] == "t2", "a notice for the new text (a click opens that conversation)");
             c.S.ShowPreview = false; c.ApplyEvents(L(r.IncomingText("t2", DemoRemote.Num(17), "secret")));
-            Ok(c.ToastLog.Last()[2] == "New message", "preview off: the notice doesn't show the text");
+            Ok(!c.ToastLog.Last()[2].Contains("secret") && c.ToastLog.Last()[2] == "2 new messages", "text hidden: the pop-up doesn't show the text (just how many)");
             c.S.Notifications = false; var n = c.ToastLog.Count; c.ApplyEvents(L(r.IncomingText("t2", DemoRemote.Num(17), "quiet")));
             Ok(c.ToastLog.Count == n, "notices off: none");
             c.S.Notifications = true; c.S.ShowPreview = true;
@@ -250,14 +250,14 @@ namespace HallowMessages.Tests
         }
         static void UpdateCheck()
         {
-            string tag = "v1.0";
+            string tag = "v1.1";
             using (var gh = new StandIn(q => q.Path == "/repos/" + Updater.Repo + "/releases/latest" ? new Resp { Body = Encoding.UTF8.GetBytes("{\"tag_name\":\"" + tag + "\",\"assets\":[{\"name\":\"HallowMessages-" + tag + ".zip\",\"browser_download_url\":\"https://github.com/x.zip\",\"digest\":\"sha256:00\",\"size\":1}]}"), ContentType = "application/json" } : null))
             {
                 Environment.SetEnvironmentVariable("HALLOW_MESSAGES_TEST_GITHUB", gh.Url);
                 var r = Updater.Latest(new RealNet());
                 Ok(Updater.Repo == "Dom428/hallow-messages" && r != null && !Updater.IsNewer(r), "update check (Dom428/hallow-messages): the same version isn't an update");
-                tag = "v1.1"; r = Updater.Latest(new RealNet());
-                Ok(r != null && Updater.IsNewer(r) && r.Zip != null, "update check: v1.1 with a zip is");
+                tag = "v1.2"; r = Updater.Latest(new RealNet());
+                Ok(r != null && Updater.IsNewer(r) && r.Zip != null, "update check: v1.2 with a zip is");
                 Environment.SetEnvironmentVariable("HALLOW_MESSAGES_TEST_GITHUB", null);
             }
         }

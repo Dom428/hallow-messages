@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 namespace HallowMessages
 {
-    public interface IGameCheck { bool Running(); }
+    public interface IGameCheck { bool Running(); bool Fullscreen(); }   // Fullscreen (1.1): the quick check when a text arrives
 
     public class RealGames : IGameCheck
     {
@@ -30,6 +30,7 @@ namespace HallowMessages
             "eadesktop", "eabackgroundservice", "upc", "ubisoftconnect", "uplaywebcore", "crashreportclient", "unrealcefsubprocess", "easyanticheat",
             "easyanticheat_eos", "beservice", "battleye", "vc_redist.x64", "vc_redist.x86", "dxsetup", "launcher", "gamebar", "gamebarftserver", "xboxpcapp" };
 
+        public bool Fullscreen() { return FullscreenOn(); }
         public static bool FullscreenOn() { try { int st; if (SHQueryUserNotificationState(out st) != 0) return false; return st == 2 || st == 3 || st == 4; } catch { return false; } }
 
         public bool Running()
@@ -90,5 +91,5 @@ namespace HallowMessages
     }
 
     // tests and --snap
-    public class FakeGames : IGameCheck { public bool On; public Func<bool> When; public bool Running() { return When != null ? When() : On; } }
+    public class FakeGames : IGameCheck { public bool On, FullOn; public Func<bool> When; public bool Running() { return When != null ? When() : On; } public bool Fullscreen() { return FullOn; } }
 }

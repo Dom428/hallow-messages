@@ -16,6 +16,7 @@ namespace HallowMessages
     {
         public static readonly DateTime Now = new DateTime(2026, 12, 3, 14, 20, 0);
         public bool IsInstalled = true, Running = true, Paired = true, MessagesOn = true, CanRead = true, CanSend = true, Contacts = true, NoticeAccess = true, PhoneOnline = true;
+        public bool GroupSend = true;           // 1.1: Hallow Remote 1.31.1 + Remote for Android 1.8.1 (false = an older pair)
         public string Version = "1.31";
         public string SendMode = "ok";          // ok: sent at once / later: "sending", then a "sent" event / fail: an error / slow: no answer at all
         public string MmsFile;                  // the drawn picture (MakeImage)
@@ -40,7 +41,21 @@ namespace HallowMessages
             var id = "m" + (Messages.Count + 1);
             var d = new Dictionary<string, object> { { "id", id }, { "threadId", thread }, { "from", from }, { "body", body }, { "date", Ms(when) }, { "type", outgoing ? "out" : "in" }, { "status", status ?? (outgoing ? "sent" : "received") } };
             if (mms.Length > 0) d["mms"] = mms;
+            if (!outgoing && Contacts) { var n = MemberName(thread, from); if (n != null) d["fromName"] = n; }   // 1.1: the sender's name (Remote for Android 1.8.1)
             Messages.Add(d);
+        }
+        // 1.1: a group's people, as Remote for Android 1.8.1 sends them (names only with Contacts allowed)
+        public readonly Dictionary<string, object[]> Members = new Dictionary<string, object[]>();
+        string MemberName(string thread, string from)
+        {
+            object[] ms; if (!Members.TryGetValue(thread, out ms)) return null;
+            foreach (Dictionary<string, object> m in ms) if (Sms.SameNumber((string)m["address"], from)) return m["name"] as string;
+            return null;
+        }
+        void GroupMembers(string thread, params string[] numberThenName)
+        {
+            var l = new List<object>(); for (int i = 0; i + 1 < numberThenName.Length; i += 2) l.Add(new Dictionary<string, object> { { "address", numberThenName[i] }, { "name", numberThenName[i + 1] } });
+            Members[thread] = l.ToArray();
         }
         void Fill()
         {
@@ -55,9 +70,14 @@ namespace HallowMessages
             Thread("t2", "Jordan Lee", new[] { Num(17) }, 0);
             Msg("t2", Num(17), false, t.AddHours(-3), "Can you send me the address for Saturday?", null);
             Msg("t2", "me", true, t.AddHours(-2).AddMinutes(-50), "12 Example Street, the blue door. Parking is round the back.", "sent");
-            Thread("t3", "Bike club", new[] { Num(23), Num(31), Num(58) }, 1);
-            Msg("t3", Num(31), false, t.AddHours(-6), "Ride moved to 9:30 because of the rain forecast", null);
+            // a group text: no name of its own (Android keeps none for SMS / MMS groups), three people - one not in the contacts
+            Thread("t3", null, new[] { Num(23), Num(31), Num(58) }, 1);
+            GroupMembers("t3", Num(23), "Casey Morgan", Num(31), "Robin Patel", Num(58), null);
+            Msg("t3", Num(31), false, t.AddHours(-6).AddMinutes(-10), "Ride moved to 9:30 because of the rain forecast", null);
+            Msg("t3", Num(31), false, t.AddHours(-6).AddMinutes(-9), "Meet at the bakery on Example Road as usual", null);
             Msg("t3", Num(23), false, t.AddHours(-5).AddMinutes(-40), "Thanks for the heads-up!", null);
+            Msg("t3", "me", true, t.AddHours(-5).AddMinutes(-35), "I'll bring the spare tubes", "sent");
+            Msg("t3", Num(58), false, t.AddHours(-5).AddMinutes(-20), "Can someone lend me a helmet light?", null);
             Thread("t4", null, new[] { Num(99) }, 0);
             Msg("t4", Num(99), false, t.AddDays(-3), "Your parcel is ready for collection. Code 4417.", null);
             Thread("t5", "Priya Natarajan", new[] { Num(64) }, 0);
@@ -92,10 +112,12 @@ namespace HallowMessages
 
         // events the tests (and snaps) push; msg-watch hands them out
         public void Push(Dictionary<string, object> e) { lock (events) { events.Enqueue(e); Monitor.PulseAll(events); } }
-        public Dictionary<string, object> IncomingText(string thread, string from, string body)
+        public Dictionary<string, object> IncomingText(string thread, string from, string body, params object[] mms)
         {
             var id = "m" + (Messages.Count + 1);
             var m = new Dictionary<string, object> { { "id", id }, { "threadId", thread }, { "from", from }, { "body", body }, { "date", Ms(Now.AddMinutes(++incoming)) }, { "type", "in" }, { "status", "received" } };
+            if (mms.Length > 0) m["mms"] = mms;
+            if (Contacts) { var n = MemberName(thread, from); if (n != null) m["fromName"] = n; }
             lock (Messages) Messages.Add(m);
             return new Dictionary<string, object> { { "kind", "sms" }, { "message", m } };
         }
@@ -119,7 +141,7 @@ namespace HallowMessages
             {
                 case "msg-status":
                     return Ok(new Dictionary<string, object> { { "version", Version }, { "paired", Paired }, { "messagesOn", MessagesOn }, { "phoneOnline", PhoneOnline }, { "lastSeen", Ms(Now.AddMinutes(-1)) },
-                        { "permissions", new Dictionary<string, object> { { "readSms", CanRead }, { "sendSms", CanSend }, { "contacts", Contacts }, { "notifications", NoticeAccess }, { "calls", true } } },
+                        { "groupSend", GroupSend }, { "permissions", new Dictionary<string, object> { { "readSms", CanRead }, { "sendSms", CanSend }, { "contacts", Contacts }, { "notifications", NoticeAccess }, { "calls", true }, { "groupSend", GroupSend } } },
                         { "notifications", NoticeAccess ? Notices.ToArray() : new object[0] } });
                 case "msg-threads":
                 {
@@ -131,6 +153,7 @@ namespace HallowMessages
                             var last = Messages.Where(m => (string)m["threadId"] == (string)t["id"]).OrderBy(m => Convert.ToInt64(m["date"])).LastOrDefault();
                             var d = new Dictionary<string, object>(t);
                             if (!Contacts) d.Remove("name");
+                            object[] ms; if (Members.TryGetValue((string)t["id"], out ms)) d["members"] = Contacts ? ms : ms.Select(m => (object)new Dictionary<string, object> { { "address", ((Dictionary<string, object>)m)["address"] } }).ToArray();
                             if (last != null) { d["snippet"] = ((string)last["body"]).Length > 0 ? last["body"] : "Picture"; d["date"] = last["date"]; }
                             return d;
                         }).OrderByDescending(d => d.ContainsKey("date") ? Convert.ToInt64(d["date"]) : 0).ToList();
@@ -141,7 +164,7 @@ namespace HallowMessages
                     if (parts.Length < 2) return "error which thread";
                     long before = parts.Length > 2 ? long.Parse(parts[2]) : long.MaxValue;
                     List<Dictionary<string, object>> l; lock (Messages) l = Messages.Where(m => (string)m["threadId"] == parts[1] && Convert.ToInt64(m["date"]) < before).OrderBy(m => Convert.ToInt64(m["date"])).ToList();
-                    var page = l.Skip(Math.Max(0, l.Count - 30)).ToArray();
+                    var page = l.Skip(Math.Max(0, l.Count - 30)).Select(m => { if (Contacts || !m.ContainsKey("fromName")) return m; var x = new Dictionary<string, object>(m); x.Remove("fromName"); return x; }).ToArray();
                     return Ok(new Dictionary<string, object> { { "messages", page }, { "more", l.Count > 30 } });
                 }
                 case "msg-search":
@@ -159,7 +182,10 @@ namespace HallowMessages
                     if (SendMode == "fail") return "error The phone couldn't send it (no signal)";
                     if (SendMode == "slow") { System.Threading.Thread.Sleep(200); return null; }
                     var job = "j" + (++jobs);
-                    var thread = Threads.FirstOrDefault(t => ((string[])t["addresses"]).Any(a => Sms.SameNumber(a, parts[1])));
+                    var tos = parts[1].Split(',');   // 1.1: several numbers = one group text (Hallow Remote 1.31.1)
+                    if (tos.Length > 1 && !GroupSend) return "error Replying to a group text needs Hallow Remote for Android 1.8.1 or newer on your phone - update it there";
+                    var thread = tos.Length > 1 ? Threads.FirstOrDefault(t => ((string[])t["addresses"]).Length == tos.Length && tos.All(x => ((string[])t["addresses"]).Any(a => Sms.SameNumber(a, x))))
+                        : Threads.FirstOrDefault(t => ((string[])t["addresses"]).Length == 1 && ((string[])t["addresses"]).Any(a => Sms.SameNumber(a, parts[1])));
                     var tid = thread != null ? (string)thread["id"] : "t" + (Threads.Count + 1);
                     if (thread == null) Thread(tid, null, new[] { parts[1] }, 0);
                     var m = new Dictionary<string, object> { { "id", "m" + (Messages.Count + 1) }, { "threadId", tid }, { "from", "me" }, { "body", body }, { "date", Ms(DateTime.Now) }, { "type", "out" }, { "status", SendMode == "later" ? "sending" : "sent" } };

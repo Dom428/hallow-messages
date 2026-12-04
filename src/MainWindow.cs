@@ -230,7 +230,12 @@ namespace HallowMessages
             if (C.GameNow)
             {
                 var gi = Ic("gamepad", 12, Amber); gi.Margin = new Thickness(0, 0, 6, 0); left.Children.Add(gi);
-                var gt = T("A game is running - notices wait", 11, "Text", FontWeights.Normal); gt.Foreground = Amber; gt.Margin = new Thickness(0, 0, 14, 0); left.Children.Add(gt);
+                var gt = T("A game is running - pop-ups wait", 11, "Text", FontWeights.Normal); gt.Foreground = Amber; gt.Margin = new Thickness(0, 0, 14, 0); left.Children.Add(gt);
+            }
+            else if (C.QuietNow)
+            {
+                var qi = Ic("bell", 12, Ui.Res("Muted")); qi.Margin = new Thickness(0, 0, 6, 0); left.Children.Add(qi);
+                var qt = T("Do Not Disturb is on - pop-ups wait", 11, "Muted", FontWeights.Normal); qt.Margin = new Thickness(0, 0, 14, 0); left.Children.Add(qt);
             }
             bool on = C.Ready && C.Status.PhoneOnline;
             left.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = on ? Green : C.Ready ? Amber : Ui.Res("Muted"), Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center });
@@ -434,8 +439,8 @@ namespace HallowMessages
             if (c.Id != null) { menu.Items.Add(MenuItem(c.Pinned ? "Unpin" : "Pin", "thumbtack", () => C.TogglePin(c))); menu.Items.Add(MenuItem("Mark as read", "check-double", () => C.MarkRead(c))); }
             if (c.Addresses.Count > 0) menu.Items.Add(MenuItem(c.Group ? "Copy the numbers" : "Copy the number", "copy", () => { if (C.W.Shell.Copy(string.Join(", ", c.Addresses))) C.Say("Copied."); }));
             more.Click += (s, e) => { menu.IsOpen = true; };
-            var sub = c.Group ? c.Addresses.Count + " people" + " · " + string.Join(", ", c.Addresses.Take(3)) + (c.Addresses.Count > 3 ? "..." : "") : (!string.IsNullOrWhiteSpace(c.Name) ? string.Join(", ", c.Addresses) : null);
-            var av = c.Group ? null : Avatar(c.Title, c.Photo, 34);
+            var sub = c.Group ? Groups.Subtitle(c) : (!string.IsNullOrWhiteSpace(c.Name) ? string.Join(", ", c.Addresses) : null);
+            var av = c.Group ? GroupAvatar(34) : Avatar(c.Title, c.Photo, 34);
             var head = ThreadHeader(c.Title, sub, av, menu.Items.Count > 0 ? more : null); DockPanel.SetDock(head, Dock.Top); dp.Children.Add(head);
             var comp = ComposeArea(c.Id ?? ("new:" + c.To)); DockPanel.SetDock(comp, Dock.Bottom); dp.Children.Add(comp);
             dp.Children.Add(Bubbles(c));
@@ -481,8 +486,8 @@ namespace HallowMessages
             var outer = new StackPanel { HorizontalAlignment = m.Out ? HorizontalAlignment.Right : HorizontalAlignment.Left, Margin = new Thickness(m.Out ? 48 : 0, first ? 6 : 1, m.Out ? 0 : 48, 0) };
             if (c.Group && !m.Out && first)
             {
-                var who = WhoIs(m.From);
-                var w = T(who, 11, "Muted", FontWeights.SemiBold); w.Margin = new Thickness(12, 0, 0, 3); outer.Children.Add(w);
+                var who = Groups.Who(c, m, C.Threads);   // 1.1: the phone's name for the sender, the group's members, a one-to-one name, the number
+                var w = T(who, 11, "Muted", FontWeights.SemiBold); w.Foreground = SenderBrush(who); w.Margin = new Thickness(12, 0, 0, 3); outer.Children.Add(w);
             }
             var inner = new StackPanel();
             foreach (var p in m.Mms.Where(x => x.Mime.StartsWith("image/"))) inner.Children.Add(Picture(m, p));
@@ -541,11 +546,20 @@ namespace HallowMessages
             }
             return outer;
         }
-        string WhoIs(string from)
+        // 1.1: each sender in a group gets their own calm colour (the same one as their round picture), so a run of texts is easy to follow
+        static Brush SenderBrush(string who)
         {
-            if (from == null) return "Someone";
-            var t = C.Threads.FirstOrDefault(x => !x.Group && x.Name != null && x.Addresses.Any(a => Sms.SameNumber(a, from)));
-            return t != null ? t.Name : from;
+            int h = 0; foreach (var ch in who ?? "") h = (h * 31 + ch) & 0x7FFFFFFF;
+            var col = (Color)ColorConverter.ConvertFromString(AvatarColors[h % AvatarColors.Length]);
+            if (!Look.IsLight) col = Color.FromRgb((byte)(col.R + (255 - col.R) * 0.45), (byte)(col.G + (255 - col.G) * 0.45), (byte)(col.B + (255 - col.B) * 0.45));
+            var b = new SolidColorBrush(col); b.Freeze(); return b;
+        }
+        static FrameworkElement GroupAvatar(double size)
+        {
+            var g = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
+            g.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromRgb(0x6A, 0x60, 0x86)) });
+            var gi = Icons.Make("comments", size * 0.4, Brushes.White); gi.HorizontalAlignment = HorizontalAlignment.Center; gi.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(gi);
+            return g;
         }
         UIElement Picture(Message m, MmsPart p)
         {
@@ -573,6 +587,11 @@ namespace HallowMessages
         string HintText()
         {
             if (!C.CanSend) return C.Ready ? "Sending needs the SMS permission for Remote for Android on the phone." : "Not connected to your phone right now.";
+            if (!C.NewMode && C.Open != null)
+            {
+                var why = C.CantSendTo(C.Open); if (why != null) return why;
+                if (C.Open.Group) return "Enter sends to everyone in the group, as one group text from your phone · Shift+Enter for a new line";
+            }
             return "Enter sends · Shift+Enter for a new line · SMS from your phone's number";
         }
         void Send()
@@ -588,13 +607,14 @@ namespace HallowMessages
             {
                 composeFor = null; string d; compose.Text = key != null && C.Drafts.TryGetValue(key, out d) ? d : ""; composeFor = key; ComposeNote = null;
             }
-            compose.Style = Ui.St("Compose"); compose.IsEnabled = C.CanSend; AName(compose, "Message"); compose.ToolTip = null;
+            var blocked = !C.NewMode && C.CantSendTo(C.Open) != null;   // 1.1: a group without group sending on the phone
+            compose.Style = Ui.St("Compose"); compose.IsEnabled = C.CanSend && !blocked; AName(compose, "Message"); compose.ToolTip = null;
             var outer = new StackPanel { Margin = new Thickness(Narrow ? 12 : 20, 6, Narrow ? 12 : 20, 12) };
             var dp = new DockPanel();
             var right = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 0, 0) };
             counter = T(Sms.CounterText(compose.Text), 10.5, "Muted", FontWeights.Normal); counter.HorizontalAlignment = HorizontalAlignment.Center; counter.Margin = new Thickness(0, 0, 0, 4); counter.ToolTip = "Characters / texts this message takes (70 per text with emoji or other special characters)";
             right.Children.Add(counter);
-            var send = Primary("Send", "Send (Enter)", Send); send.IsEnabled = C.CanSend; AName(send, "Send");
+            var send = Primary("Send", C.Open != null && C.Open.Group && !C.NewMode ? "Send to everyone in the group (Enter)" : "Send (Enter)", Send); send.IsEnabled = C.CanSend && !blocked; AName(send, "Send");
             right.Children.Add(send);
             DockPanel.SetDock(right, Dock.Right); dp.Children.Add(right);
             var g = new Grid(); g.Children.Add(compose);
@@ -602,7 +622,7 @@ namespace HallowMessages
             dp.Children.Add(g);
             outer.Children.Add(dp);
             composeHint = WrapMuted(ComposeNote ?? HintText()); composeHint.FontSize = 11; composeHint.Margin = new Thickness(4, 6, 0, 0);
-            if (ComposeNote != null || !C.CanSend) composeHint.Foreground = Amber;
+            if (ComposeNote != null || !C.CanSend || blocked) composeHint.Foreground = Amber;
             outer.Children.Add(composeHint);
             return outer;
         }
@@ -746,10 +766,10 @@ namespace HallowMessages
         {
             var sp = PageStack(); var S = C.S;
             sp.Children.Add(Header("Settings", null));
-            var nt = new StackPanel(); nt.Children.Add(Ui.Label("Notices on this PC"));
-            nt.Children.Add(Ui.Switch("Show a notice for new texts and incoming calls", S.Notifications, on => { S.Notifications = on; S.Save(); C.Fire(); }));
-            var pv = Ui.Switch("Show the text in the notice (off: just \"New message\" and who sent it)", S.ShowPreview, on => { S.ShowPreview = on; S.Save(); }); pv.IsEnabled = S.Notifications; nt.Children.Add(pv);
-            var gm = WrapMuted("Notices stay quiet while a game runs - afterwards you get one line saying how many texts came. A click on a notice opens that conversation."); gm.Margin = new Thickness(0, 6, 0, 0); nt.Children.Add(gm);
+            var nt = new StackPanel(); nt.Children.Add(Ui.Label("Pop-ups on this PC"));
+            nt.Children.Add(Ui.Switch("Show a pop-up for new texts (and a notice for incoming calls)", S.Notifications, on => { S.Notifications = on; S.Save(); C.Fire(); Rebuild(); }));
+            var pv = Ui.Switch("Hide message text in pop-ups (just who it's from - no words, no picture)", !S.ShowPreview, on => { S.ShowPreview = !on; S.Save(); }); pv.IsEnabled = S.Notifications; nt.Children.Add(pv);
+            var gm = WrapMuted("Reply, Mark as read or Open right in the pop-up - a reply to a group goes to everyone. Several texts from one conversation share one pop-up, newest on top, three at most. Pop-ups wait while a full-screen game runs or Windows' Do Not Disturb / Focus Assist is on: afterwards one line says how many texts came. With the window closed they still come while Hallow Messages is in the tray (\"Closing the window keeps Hallow Messages in the tray\" below)."); gm.Margin = new Thickness(0, 6, 0, 0); nt.Children.Add(gm);
             sp.Children.Add(Card(nt));
             var tl = new StackPanel(); tl.Children.Add(Ui.Label("Window and look"));
             tl.Children.Add(Ui.Switch("Start with Windows, in the tray", C.W.Shell.StartsWithWindows(), on => { C.W.Shell.SetStartWithWindows(on); C.Fire(); }));
