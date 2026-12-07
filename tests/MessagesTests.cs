@@ -135,7 +135,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.1.0.0" && FileVersion() == "1.1.0.0" && Program.Version == "1.1", "version 1.1 / FileVersion 1.1.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.2.0.0" && FileVersion() == "1.2.0.0" && Program.Version == "1.2", "version 1.2 / FileVersion 1.2.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();
@@ -161,6 +161,14 @@ namespace HallowMessages.Tests
                 GroupRules();
                 GroupSending();
                 Popups();
+                DialRuleTable();       // 1.2: Call from PC
+                DialProtocol();
+                CallingFlows();
+                CallingRefusals();
+                CallingOlderVersions();
+                DialPadRules();
+                CallingUi();
+                CallingOverThePipe();
             }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             Family.Stopping = true;
@@ -183,10 +191,10 @@ namespace HallowMessages.Tests
             catch { }
         }
         static string PipeFile { get { return Path.Combine(Dir, "remote-pipe.txt"); } }
-        static string Code()
+        static string Code(string only = "*.cs")
         {
             var srcDir = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(Run).Assembly.Location), @"..\src"));
-            return Directory.Exists(srcDir) ? string.Join("\n", Directory.GetFiles(srcDir, "*.cs").Select(File.ReadAllText)) : "";
+            return Directory.Exists(srcDir) ? string.Join("\n", Directory.GetFiles(srcDir, only).Select(File.ReadAllText)) : "";
         }
         // a controller on the made-up phone, work done at once on this thread
         static Controller Make(DemoRemote r, out FakeShell sh)
@@ -218,7 +226,7 @@ namespace HallowMessages.Tests
             Ok(Updater.Api.StartsWith("http://127.0.0.1") && !Net.Permitted("https://api.github.com/repos") && Net.Permitted("http://127.0.0.1:5/x"), "test mode: the network is only this PC");
             var code = Code();
             Ok(code.Length > 0 && !code.Contains("MessageBox.Show"), "the app's dialogs are its own - never MessageBox");
-            Ok(code.Length > 0 && Regex.Matches(code, @"Clipboard\.").Count == 1, "the clipboard is only touched in one place (RealShell.Copy, fenced in test mode)");
+            Ok(code.Length > 0 && Regex.Matches(code, @"Clipboard\.").Count == 3 && Regex.Matches(Code("Shell.cs"), @"Clipboard\.").Count == 3, "the clipboard is only touched in RealShell (Copy, and 1.2's Paste of a number), fenced in test mode");
         }
         static void SmsRules()
         {

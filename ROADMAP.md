@@ -1,6 +1,17 @@
 # Hallow Messages - roadmap
 
-## 1.1 (this version)
+## 1.2 (this version)
+- Call from PC (`src/Calls12.cs`): Call in a conversation's header / right-click menu (one person, never a group) and on New
+  message's contacts; a dial pad window (Ctrl+D) with keys, Delete, Paste (the first number in the clipboard's text - only when
+  clicked), SIM choice when the phone reports two or more; `msg-dial <number> <sim|-> <requestId>` / `msg-end-call` (Hallow Remote 1.32)
+- "Calling ... on your phone" (the dial pad + a bar in the window) with End call; stages asking / waiting / calling / ending /
+  ended / failed from the `dial` / `end-call` events and the phone's `call` offhook / idle; 45 s without the phone = "not connected"
+- Plain reasons: Remote too old (unknown command / version < 1.32), phone app too old (no `dial` cap), not allowed (`dialOn` off or
+  no Phone permission), phone not connected, refused (busy, ...); nothing is queued when a pre-check fails
+- DialRules (the same as Remote 1.32 and Remote for Android 1.9): emergency numbers and service codes never leave the PC
+- Settings > Calls from your PC (works now / why not); status.json `callingFromPc` (a boolean - never the number)
+
+## 1.1
 - Pop-ups for new texts (`src/Controller11.cs`, `src/Toasts.cs`): own corner cards (never a MessageBox / Windows toast), sender,
   text, picture thumbnail, reply box + Send, Mark as read, Open; one per conversation, newest on top, three at most; auto-close after
   12 s idle (paused while pointed at / typing / sending); only while running (window or tray)
@@ -27,6 +38,11 @@
   --snap, tests against a fake Remote pipe
 
 ## Not verified yet
+- 1.2 with a real phone: a call actually placed by Remote for Android 1.9 (TelecomManager.placeCall, the default phone app), the
+  SIM picked on a dual-SIM phone, End call ending it, the offhook / idle events closing "Calling ...", and Android's own emergency
+  list refusing a local number the PC's list doesn't know. Tested only against the fake Remote (and Remote 1.32 + the phone side
+  were tested by Remote for Android's cross tests)
+- 1.2's dial pad window by hand (focus, Enter, Esc, Ctrl+V) - the snaps draw its card
 - 1.1 on a real PC: Do Not Disturb / Focus Assist detection on Windows 11 24H2 (the WNF state is undocumented), typing in a pop-up
   that wasn't activated (it takes focus when clicked), pop-ups staying out of a real full-screen game
 - 1.1 with a real phone: group member names and per-text senders from a real MMS group, and a group reply arriving as ONE group

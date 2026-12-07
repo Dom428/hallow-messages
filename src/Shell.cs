@@ -1,5 +1,5 @@
 // Hallow Messages - the few things that leave the window: open a link (only when you click it, only http / https), open an MMS picture in
-// Windows' viewer, copy a text to the clipboard, "Start with Windows in the tray" (HKCU Run). Swappable, so tests and --snap never touch
+// Windows' viewer, copy a text to the clipboard (1.2: paste a number on the dial pad), "Start with Windows in the tray" (HKCU Run). Swappable, so tests and --snap never touch
 // the real browser, clipboard or registry.
 using System;
 using System.Collections.Generic;
@@ -15,6 +15,7 @@ namespace HallowMessages
         bool OpenUrl(string url);
         bool OpenFile(string path);
         bool Copy(string text);
+        string Paste();   // 1.2: the dial pad's Paste (text only, only when clicked)
         bool StartsWithWindows();
         void SetStartWithWindows(bool on);
     }
@@ -37,6 +38,11 @@ namespace HallowMessages
         {
             if (Fenced) return false;
             try { Clipboard.SetText(text ?? ""); return true; } catch { return false; }
+        }
+        public string Paste()
+        {
+            if (Fenced) return null;
+            try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; } catch { return null; }
         }
         string RunFile { get { return Path.Combine(Paths.Dir, "test-autostart.txt"); } }
         public bool StartsWithWindows()
@@ -61,7 +67,8 @@ namespace HallowMessages
     // tests and --snap: remembers what would have happened
     public class FakeShell : IShell
     {
-        public readonly List<string> Opened = new List<string>(); public string Copied; public bool AutoStart;
+        public readonly List<string> Opened = new List<string>(); public string Copied, Clip; public bool AutoStart;
+        public string Paste() { return Clip; }
         public bool OpenUrl(string url) { if (!Links.Safe(url)) return false; Opened.Add(url); return true; }
         public bool OpenFile(string path) { Opened.Add(path); return true; }
         public bool Copy(string text) { Copied = text; return true; }

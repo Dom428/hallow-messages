@@ -250,14 +250,14 @@ namespace HallowMessages.Tests
         }
         static void UpdateCheck()
         {
-            string tag = "v1.1";
+            string tag = "v1.2";
             using (var gh = new StandIn(q => q.Path == "/repos/" + Updater.Repo + "/releases/latest" ? new Resp { Body = Encoding.UTF8.GetBytes("{\"tag_name\":\"" + tag + "\",\"assets\":[{\"name\":\"HallowMessages-" + tag + ".zip\",\"browser_download_url\":\"https://github.com/x.zip\",\"digest\":\"sha256:00\",\"size\":1}]}"), ContentType = "application/json" } : null))
             {
                 Environment.SetEnvironmentVariable("HALLOW_MESSAGES_TEST_GITHUB", gh.Url);
                 var r = Updater.Latest(new RealNet());
                 Ok(Updater.Repo == "Dom428/hallow-messages" && r != null && !Updater.IsNewer(r), "update check (Dom428/hallow-messages): the same version isn't an update");
-                tag = "v1.2"; r = Updater.Latest(new RealNet());
-                Ok(r != null && Updater.IsNewer(r) && r.Zip != null, "update check: v1.2 with a zip is");
+                tag = "v1.3"; r = Updater.Latest(new RealNet());
+                Ok(r != null && Updater.IsNewer(r) && r.Zip != null, "update check: v1.3 with a zip is");
                 Environment.SetEnvironmentVariable("HALLOW_MESSAGES_TEST_GITHUB", null);
             }
         }

@@ -10,6 +10,7 @@
 //   msg-dismiss <key> / msg-decline-call / msg-forget
 //   msg-mms <messageId> <partId>   a picture of an MMS -> a temp file path
 //   msg-watch [cursor]             waits for new things (texts, notifications, calls, send results) - a long poll
+//   msg-dial <number> <sim|-> <id> / msg-end-call   1.2: Call from PC (Hallow Remote 1.32, Calls12.cs) - an older Remote: "unknown command"
 // A Remote older than 1.31 answers "error unknown command" -> "Update Hallow Remote to 1.31".
 // Test mode: the pipe gets ".test" like the family's test copies (Hallow Remote's HALLOW_REMOTE_TESTDIR), or the name in
 // <test dir>\remote-pipe.txt (the tests' fake Remote) - never the real Remote.
@@ -125,7 +126,7 @@ namespace HallowMessages
     }
 
     // the msg-* commands, typed
-    public class RemoteLink
+    public partial class RemoteLink
     {
         public readonly IRemote R;
         public RemoteLink(IRemote r) { R = r; }

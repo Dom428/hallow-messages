@@ -19,7 +19,7 @@ using System.Windows.Threading;
 
 namespace HallowMessages
 {
-    public class MainWindow : Window
+    public partial class MainWindow : Window
     {
         readonly Controller C; public bool ClosingForQuit;
         public string Page = "messages";
@@ -67,6 +67,7 @@ namespace HallowMessages
             {
                 if (e.Key == Key.F5) C.Connect();
                 else if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control) { Go("messages"); C.StartNew(); }
+                else if (e.Key == Key.D && Keyboard.Modifiers == ModifierKeys.Control) C.OpenDialPad(null);   // 1.2: the dial pad
                 else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && Page == "messages") { search.Focus(); search.SelectAll(); }
                 else if (e.Key == Key.Escape && Narrow && Page == "messages" && (C.Open != null || C.NewMode)) C.CloseThread();
             };
@@ -103,6 +104,7 @@ namespace HallowMessages
             var bar = StatusBar(); DockPanel.SetDock(bar, Dock.Bottom); root.Children.Add(bar);
             if (!string.IsNullOrEmpty(C.Message)) { var m = MessageBar(C.Message, () => C.Say(null)); DockPanel.SetDock(m, Dock.Top); root.Children.Add(m); }
             if (C.Call != null) { var cb = CallBar(); DockPanel.SetDock(cb, Dock.Top); root.Children.Add(cb); }
+            if (C.CallingNow) { var ob = CallingBar(); DockPanel.SetDock(ob, Dock.Top); root.Children.Add(ob); }   // 1.2: a call from here
             UIElement body;
             switch (Page)
             {
@@ -116,6 +118,7 @@ namespace HallowMessages
             keepScroll = 0;
             if (focused != null && (focused == compose || focused == search || focused == toBox || replies.ContainsValue(focused)) && focused.Parent != null)
                 Dispatcher.BeginInvoke(new Action(() => { focused.Focus(); }), DispatcherPriority.Input);
+            SyncDialWindow();
         }
         // --snap and tests: what typing would do
         public void SetDraft(string t) { compose.Text = t; }
@@ -304,6 +307,8 @@ namespace HallowMessages
             var top = new DockPanel { Margin = new Thickness(4, 4, 0, 10) };
             var nb = Ui.IconBtn("New message", "New message (Ctrl+N)", C.StartNew); nb.Margin = new Thickness(6, 0, 0, 0); AName(nb, "New message");
             DockPanel.SetDock(nb, Dock.Right); top.Children.Add(nb);
+            var dpb = Ui.IconBtn("Dial pad", "Call a number from your phone (Ctrl+D)", () => C.OpenDialPad(null)); dpb.Margin = new Thickness(6, 0, 0, 0); AName(dpb, "Dial pad");   // 1.2
+            DockPanel.SetDock(dpb, Dock.Right); top.Children.Add(dpb);
             top.Children.Add(SearchBox());
             DockPanel.SetDock(top, Dock.Top); dp.Children.Add(top);
             var rcs = new DockPanel { Margin = new Thickness(6, 6, 6, 10) };
@@ -370,7 +375,8 @@ namespace HallowMessages
             var menu = new ContextMenu();
             menu.Items.Add(MenuItem(c.Pinned ? "Unpin" : "Pin", "thumbtack", () => C.TogglePin(c)));
             if (c.Unread > 0) menu.Items.Add(MenuItem("Mark as read", "check-double", () => C.MarkRead(c)));
-            var sel = C.Open != null && (C.Open == c || C.Open.Id != null && C.Open.Id == c.Id);
+            if (!c.Group && c.Addresses.Count == 1) menu.Items.Add(MenuItem("Call", "phone", () => CallTo(c)));   // 1.2
+            var sel =C.Open != null && (C.Open == c || C.Open.Id != null && C.Open.Id == c.Id);
             var row = RowShell(g, sel && !Narrow, () => C.OpenThread(c), menu);
             AName(row, c.Title + (c.Unread > 0 ? ", " + c.Unread + " unread" : ""));
             return row;
@@ -441,7 +447,15 @@ namespace HallowMessages
             more.Click += (s, e) => { menu.IsOpen = true; };
             var sub = c.Group ? Groups.Subtitle(c) : (!string.IsNullOrWhiteSpace(c.Name) ? string.Join(", ", c.Addresses) : null);
             var av = c.Group ? GroupAvatar(34) : Avatar(c.Title, c.Photo, 34);
-            var head = ThreadHeader(c.Title, sub, av, menu.Items.Count > 0 ? more : null); DockPanel.SetDock(head, Dock.Top); dp.Children.Add(head);
+            UIElement right = menu.Items.Count > 0 ? more : null;
+            if (!c.Group && c.Addresses.Count == 1)   // 1.2: Call - one person only
+            {
+                var rs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                var cb = CallButton(c, c.Title); cb.Margin = new Thickness(0, 0, 4, 0); rs.Children.Add(cb);
+                if (right != null) rs.Children.Add(right);
+                right = rs;
+            }
+            var head = ThreadHeader(c.Title, sub, av, right); DockPanel.SetDock(head, Dock.Top); dp.Children.Add(head);
             var comp = ComposeArea(c.Id ?? ("new:" + c.To)); DockPanel.SetDock(comp, Dock.Bottom); dp.Children.Add(comp);
             dp.Children.Add(Bubbles(c));
             return dp;
@@ -646,6 +660,7 @@ namespace HallowMessages
             foreach (var c in sug)
             {
                 var g = new DockPanel();
+                if (c.Addresses.Count == 1) { var cb = CallButton(c, c.Title); cb.VerticalAlignment = VerticalAlignment.Center; cb.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(cb, Dock.Right); g.Children.Add(cb); }   // 1.2: call a contact
                 var av = Avatar(c.Title, c.Photo, 32); av.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(av, Dock.Left); g.Children.Add(av);
                 var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; sp.Children.Add(T(c.Title, 12.5, "Text", FontWeights.SemiBold)); sp.Children.Add(Muted(string.Join(", ", c.Addresses))); g.Children.Add(sp);
                 var cc = c; list.Children.Add(RowShell(g, false, () => C.OpenThread(cc), null));
@@ -781,6 +796,7 @@ namespace HallowMessages
             look.SelectionChanged += (s, e) => { var it = look.SelectedItem as ComboBoxItem; if (it != null) { S.Look = (string)it.Tag; S.Save(); C.ApplyLook(true); } };
             tl.Children.Add(look);
             sp.Children.Add(Card(tl));
+            sp.Children.Add(Card(CallsCard()));   // 1.2
             var pr = new StackPanel(); pr.Children.Add(Ui.Label("Privacy"));
             pr.Children.Add(Wrap("Your texts travel from your phone to Hallow Remote on this PC over your own network (or your Tailscale), and from there to this window. Nothing goes to any server, and Hallow Messages never writes a text, a name or a number to disk - Hallow Remote keeps its own encrypted copy (the newest 10,000 or so). Other Hallow apps only ever see counts.", "Text"));
             var rcs = WrapMuted("RCS chats (\"chat features\" in Google Messages) can't be shown: Android doesn't give other apps access to them. SMS and MMS only."); rcs.Margin = new Thickness(0, 8, 0, 0); pr.Children.Add(rcs);
@@ -788,7 +804,7 @@ namespace HallowMessages
             fg.Foreground = Red; fg.HorizontalAlignment = HorizontalAlignment.Left; fg.Margin = new Thickness(-10, 10, 0, 0); pr.Children.Add(fg);
             sp.Children.Add(Card(pr));
             var ab = new StackPanel(); ab.Children.Add(Ui.Label("About"));
-            ab.Children.Add(Wrap("Hallow Messages " + Program.Version + " - your Android phone's texts and notifications on this PC, through Hallow Remote. Needs Hallow Remote 1.31 or newer and Remote for Android 1.8 with Messages on your PC switched on.", "Text"));
+            ab.Children.Add(Wrap("Hallow Messages " + Program.Version + " - your Android phone's texts and notifications on this PC, through Hallow Remote. Needs Hallow Remote 1.31 or newer and Remote for Android 1.8 with Messages on your PC switched on (calling from the PC: Hallow Remote 1.32 and Remote for Android 1.9).", "Text"));
             var arow = new WrapPanel { Margin = new Thickness(-10, 10, 0, 0) };
             if (C.HasUpdate) { var ib = Ui.Btn("Install the update", null, () => C.InstallUpdate(this)); ib.Margin = new Thickness(10, 0, 8, 0); arow.Children.Add(ib); }
             else { var cb = Ui.Ghost("Check for updates", null, () => C.CheckForUpdate(true)); cb.Margin = new Thickness(0, 0, 8, 0); arow.Children.Add(cb); }

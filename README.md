@@ -2,14 +2,31 @@
 
 Your Android phone's texts and notifications on your Windows PC - the Phone Link idea, but through **Hallow Remote**, on your own
 network, with nothing going to any server. Conversations with names and photos, the thread with pictures, sending with a character
-counter and a clear "sent / failed - retry", your phone's notifications with inline reply, and a notice with **Decline** when a
-call comes in.
+counter and a clear "sent / failed - retry", your phone's notifications with inline reply, a notice with **Decline** when a
+call comes in, and **Call** - your phone places a call for you, the way Phone Link does.
 
 It's part of the Hallow family: a window with a tray icon, light and dark looks with the Hallow accent, the family pipe,
 `status.json` (counts only), crash reports that stay on this PC, and its own updates from GitHub that ask first.
 
 **Needs:** Hallow Remote 1.31 or newer on this PC, paired with Remote for Android 1.8 or newer, with *Messages on your PC*
-switched on in the phone app. Replying to a **group** text needs Hallow Remote 1.31.1 and Remote for Android 1.8.1.
+switched on in the phone app. Replying to a **group** text needs Hallow Remote 1.31.1 and Remote for Android 1.8.1. **Calling**
+from the PC needs Hallow Remote 1.32 and Remote for Android 1.9, with *Let my PC start calls* switched on in the phone app.
+
+## What's new in 1.2
+
+- **Call from your PC** - a **Call** button in a conversation's header (one person - a group can't be called), *Call* in a
+  conversation's right-click menu, a Call button on the contacts under New message, and a small **dial pad** (the button next to
+  New message, or Ctrl+D): a number box, the keys, Delete, **Paste** (takes the number out of what you copied), and the SIM when
+  your phone has two. Your phone places the call in its own phone app - you talk on the phone or its headset.
+- **"Calling ... on your phone"** while it goes - in the dial pad's window and as a bar at the top of the window, with **End call**
+  (it ends the call that's going on; a ringing call is still Decline). When the phone hangs up, the bar goes.
+- **Plain reasons when it can't** - Hallow Remote too old (update to 1.32), the phone app too old (update Remote for Android to
+  1.9), not allowed on the phone (where to switch *Let my PC start calls* on, or the Phone permission), the phone not connected,
+  or the phone refused (already in a call, ...). Settings > *Calls from your PC* says whether calling works right now.
+- **Never an emergency number** - 911, 112, 999 and the rest are never dialled from the PC: "Call emergency numbers from the phone
+  itself". Service codes like `*#06#` aren't either. Hallow Remote and the phone check again with the same rules (and the phone
+  with Android's own list for where it is).
+- With an older Hallow Remote or phone app nothing changes: messages work as before, and Call says what to update.
 
 ## What's new in 1.1
 
@@ -80,7 +97,9 @@ One line per connection on Hallow Remote's family pipe (`HallowFamily.Remote.<us
 `msg-status`, `msg-threads [offset count]`, `msg-thread <id> [before]`, `msg-search <text>`, `msg-send <to> <base64 body>`,
 `msg-reply <key> <idx> <base64 text>`, `msg-dismiss <key>`, `msg-decline-call`, `msg-mms <messageId> <partId>` (a temp file path),
 `msg-watch [cursor]` (a long poll for texts, notifications, calls and send results) and `msg-forget`. A Remote that answers
-`error unknown command` is older than 1.31. The JSON is read leniently (see `src/Model.cs`), so names Remote adds later don't break
+`error unknown command` is older than 1.31. 1.2 adds `msg-dial <number> <sim|-> <requestId>` and `msg-end-call` (Hallow Remote
+1.32; `msg-status` says `dial` / `dialOn` / `endCall` / `sims`, and `msg-watch` brings `dial` / `end-call` events with the phone's
+answer) - the number is cleaned and checked here first (`src/Calls12.cs`, the same rules as Remote and the phone). The JSON is read leniently (see `src/Model.cs`), so names Remote adds later don't break
 anything.
 
 ## The family pipe and `--cmd`

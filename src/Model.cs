@@ -64,6 +64,7 @@ namespace HallowMessages
         public string Version; public bool Paired, MessagesOn, PhoneOnline = true;
         public bool CanRead = true, CanSend = true, Contacts = true, NoticeAccess = true, Calls = true, MmsSend;
         public bool GroupSend;   // 1.1: a reply to a group goes to everyone (Hallow Remote 1.31.1 + Remote for Android 1.8.1)
+        public bool Dial, DialOn, EndCall; public int DialV; public List<SimChoice> Sims = new List<SimChoice>();   // 1.2: Call from PC (Hallow Remote 1.32 + Remote for Android 1.9, Calls12.cs)
         public DateTime? LastSeen; public List<PhoneNotice> Notices;
         public List<string> Missing { get { var l = new List<string>(); if (!CanRead) l.Add("read texts"); if (!CanSend) l.Add("send texts"); if (!Contacts) l.Add("contacts"); if (!NoticeAccess) l.Add("notification access"); if (!Calls) l.Add("phone calls"); return l; } }
     }
@@ -124,7 +125,7 @@ namespace HallowMessages
     }
 
     // ---- reading what Remote sends
-    public static class Parse
+    public static partial class Parse
     {
         public static Conversation Thread(object o)
         {
@@ -200,6 +201,7 @@ namespace HallowMessages
                 else if (m.Contains("notification")) s.NoticeAccess = false;
                 else if (m.Contains("phone") || m.Contains("call")) s.Calls = false;
             }
+            Calls(d, s);   // 1.2
             var ns = J.Get(d, "notifications");
             if (ns != null) s.Notices = J.Arr(ns).Select(Notice).Where(n => n != null).ToList();
             return s;

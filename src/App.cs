@@ -1,6 +1,6 @@
 // Hallow Messages - your phone's texts on the PC, the Phone Link way, but through Hallow Remote: conversations with names and photos, the
 // thread with pictures, sending with a character counter and a clear "sent / failed - retry", your phone's notifications with inline
-// reply, and the incoming-call notice with Decline. Nothing goes to any server: Hallow Remote 1.31 on this PC holds the phone link, and
+// reply, the incoming-call notice with Decline, and (1.2, Calls12.cs) Call from PC - the phone places the call. Nothing goes to any server: Hallow Remote 1.31 on this PC holds the phone link, and
 // Hallow Messages asks it through its pipe (Remote.cs). RCS chats can't be shown - Android doesn't give other apps access to them.
 // Part of the Hallow family: a tray icon, the family pipe "HallowFamily.Messages.<user>" (counts only), status.json, theme.json
 // light / dark + accent, notices that stay quiet during games, crash reports that stay on this PC, its own updates that ask first.
@@ -25,14 +25,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.1";
+        public const string Version = "1.2";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -391,6 +391,7 @@ namespace HallowMessages
             var now = Now(); bool changed = false;
             foreach (var m in Pending.Where(x => x.State == "sending" && now - x.Date > SendTimeout)) { m.Status = "failed"; m.Error = "The phone didn't confirm it in time."; changed = true; }
             if (changed) Fire();
+            CheckDial();   // 1.2: a call the phone never started
         }
 
         // ================================================================ search (the list filters at once; Remote searches every text)
@@ -490,6 +491,7 @@ namespace HallowMessages
                 }
                 else if (kind == "notification-removed") { var k = J.Str(e, "key", "id"); Notices.RemoveAll(x => x.Key == k); }
                 else if (kind == "call") OnCall(Parse.Call(J.Obj(J.Get(e, "call")) ?? e));
+                else if (kind == "dial" || kind == "end-call") OnDialEvent(kind, e);   // 1.2: the phone's answer to Call from PC
                 else if (kind == "status" || kind == "sync" || kind == "threads" || kind == "reload") reload = true;
             }
             Fire();
@@ -533,6 +535,7 @@ namespace HallowMessages
         void OnCall(CallInfo c)
         {
             if (c == null) return;
+            OnDialCallState(c);   // 1.2: a call started from here ends when the phone hangs up
             if (c.State == "ringing" || c.State == "incoming")
             {
                 if (string.IsNullOrWhiteSpace(c.Name)) { var t = Threads.FirstOrDefault(x => !x.Group && x.Addresses.Any(a => Sms.SameNumber(a, c.Number))); if (t != null) c.Name = t.Name; }
@@ -569,7 +572,7 @@ namespace HallowMessages
                 OnUi(() =>
                 {
                     if (!r.Ok) { Say(r.NoAnswer ? "Hallow Remote isn't running, so its copy couldn't be cleared - nothing was forgotten." : r.Unknown ? "Update Hallow Remote to 1.31 to forget its copy." : "Hallow Remote said: " + Fmt.OneLine(r.Text, 120)); return; }
-                    L.Clear(); Threads = new List<Conversation>(); ThreadsLoaded = false; Open = null; OpenMsgs = new List<Message>(); Pending.Clear(); Notices.Clear(); Hits = null; Query = ""; Drafts.Clear(); Call = null;
+                    L.Clear(); Threads = new List<Conversation>(); ThreadsLoaded = false; Open = null; OpenMsgs = new List<Message>(); Pending.Clear(); Notices.Clear(); Hits = null; Query = ""; Drafts.Clear(); Call = null; DialNumber = "";
                     Say("Forgotten: this PC no longer holds your texts.");
                 });
             }, "forget");
@@ -636,7 +639,7 @@ namespace HallowMessages
                 { "app", "Messages" }, { "version", Program.Version }, { "updated", Family.Time(DateTime.Now) }, { "running", !exiting },
                 { "link", State.ToString().ToLowerInvariant() }, { "remoteInstalled", State != LinkState.NotInstalled }, { "paired", Status.Paired && State != LinkState.NotPaired },
                 { "conversations", Threads.Count }, { "unread", UnreadTotal }, { "notifications", Notices.Count }, { "sending", Sending }, { "failed", Failed },
-                { "callRinging", Call != null }, { "notificationsOn", S.Notifications }, { "gameRunning", GameNow }, { "quietNow", QuietNow }, { "popups", Popups.Count }, { "trayMode", TrayIcon != null },
+                { "callRinging", Call != null }, { "callingFromPc", CallingNow },{ "notificationsOn", S.Notifications }, { "gameRunning", GameNow }, { "quietNow", QuietNow }, { "popups", Popups.Count }, { "trayMode", TrayIcon != null },
                 { "look", Look.IsLight ? "light" : "dark" }, { "lastCrash", Crash.Last().HasValue ? Family.Time(Crash.Last().Value) : null } });
         }
         public void WriteStatus(bool force)

@@ -92,6 +92,52 @@ namespace HallowMessages
                             Done(w);
                         }
                     }
+                    // 1.2: Call from PC - the window while the phone calls (the bar with End call), on a conversation with its Call button
+                    Make(wide, null, out c, out w, out r);
+                    c.OpenThread(c.Threads.First(t => t.Id == "t1"));
+                    c.StartCall(DemoRemote.Num(42), "Alex Rivera", null); c.WatchOnce(0); w.Rebuild();
+                    Save(w, dir, "calling-bar-" + tag, wide, h);
+                    Done(w);
+                    // ...and a contact's Call button under New message
+                    Make(wide, null, out c, out w, out r);
+                    c.StartNew(); c.NewTo = "a"; w.Rebuild(); Save(w, dir, "new-message-call-" + tag, wide, h); Done(w);
+                    if (!narrow)
+                    {
+                        // the dial pad's small window: empty, a number that's a contact, two SIMs, an emergency number refused, each reason it can't
+                        // call, and the call itself (asking, calling, ended, refused, not picked up)
+                        foreach (var kind in new[] { "dialpad", "dialpad-contact", "dialpad-two-sims", "dialpad-emergency", "dialpad-service-code", "dialpad-remote-old", "dialpad-phone-old", "dialpad-not-allowed",
+                            "dialpad-not-connected", "dialpad-no-clipboard", "call-waiting", "call-calling", "call-calling-sim", "call-ending", "call-ended", "call-refused-busy", "call-refused-permission", "call-not-picked-up", "call-no-end-call" })
+                        {
+                            Make(wide, null, out c, out w, out r);
+                            var two = new object[] { new Dictionary<string, object> { { "slot", 0 }, { "label", "SIM 1 · Personal" } }, new Dictionary<string, object> { { "slot", 1 }, { "label", "SIM 2 · Work" } } };
+                            if (kind == "dialpad-two-sims" || kind == "call-calling-sim") { r.Sims = two; c.Connect(); }
+                            if (kind == "dialpad-remote-old") { r.Version = "1.31"; c.Connect(); }
+                            if (kind == "dialpad-phone-old") { r.Dial = false; c.Connect(); }
+                            if (kind == "dialpad-not-allowed") { r.DialOn = false; c.Connect(); }
+                            if (kind == "dialpad-not-connected") { r.PhoneOnline = false; c.Connect(); }
+                            if (kind == "call-no-end-call") { r.EndCallCap = false; c.Connect(); }
+                            c.OpenDialPad(null);
+                            if (kind == "dialpad-contact") c.SetDialNumber("+1 555-0142");
+                            if (kind == "dialpad-two-sims") { c.SetDialNumber("555 0199"); c.DialSim = 1; }
+                            if (kind == "dialpad-emergency") { c.SetDialNumber("911"); c.StartCall(c.DialNumber, null, null); }
+                            if (kind == "dialpad-service-code") { c.SetDialNumber("*#06#"); c.StartCall(c.DialNumber, null, null); }
+                            if (kind == "dialpad-remote-old" || kind == "dialpad-phone-old" || kind == "dialpad-not-allowed" || kind == "dialpad-not-connected") c.SetDialNumber("+1 555-0142");
+                            if (kind == "dialpad-no-clipboard") { ((FakeShell)c.W.Shell).Clip = "See you at the gym"; c.DialPaste(); }
+                            if (kind.StartsWith("call-"))
+                            {
+                                if (kind == "call-waiting") r.DialMode = "quiet";
+                                if (kind == "call-refused-busy") r.DialMode = "refuse:busy";
+                                if (kind == "call-refused-permission") r.DialMode = "refuse:no-permission";
+                                if (kind == "call-not-picked-up") r.DialMode = "quiet";
+                                c.StartCall(DemoRemote.Num(42), "Alex Rivera", kind == "call-calling-sim" ? (int?)1 : null); c.WatchOnce(0);
+                                if (kind == "call-ending") c.Outgoing.Stage = "ending";   // End call pressed, the phone hasn't said yet
+                                if (kind == "call-ended") { c.ApplyEvents(new List<Dictionary<string, object>> { new Dictionary<string, object> { { "kind", "call" }, { "state", "offhook" } }, new Dictionary<string, object> { { "kind", "call" }, { "state", "idle" } } }); }
+                                if (kind == "call-not-picked-up") { var t0 = DemoRemote.Now; c.Now = () => t0.AddSeconds(50); c.CheckPending(); }
+                            }
+                            SaveCard(dir, kind + "-" + look, DialPad.Build(c, new TextBox(), null));
+                            Done(w);
+                        }
+                    }
                     // settings, and Forget everything
                     Make(wide, null, out c, out w, out r);
                     w.Go("settings"); Save(w, dir, "settings-" + tag, wide, h); Save(w, dir, "settings-full-" + tag, wide, 0);

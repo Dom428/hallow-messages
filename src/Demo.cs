@@ -1,4 +1,4 @@
-// Hallow Messages - a made-up phone for --snap and the tests: DemoRemote answers the msg-* commands exactly like Hallow Remote 1.31's
+// Hallow Messages - a made-up phone for --snap and the tests: DemoRemote answers the msg-* commands exactly like Hallow Remote 1.32's
 // pipe would, from invented conversations (fictional names, 555-01xx numbers), invented notifications and a drawn picture for the MMS.
 // The tests serve the same answers on a test-only pipe (tests\MessagesTests.cs), so the real pipe client is tested end to end.
 // Nothing here reads or sends anything real.
@@ -17,7 +17,10 @@ namespace HallowMessages
         public static readonly DateTime Now = new DateTime(2026, 12, 3, 14, 20, 0);
         public bool IsInstalled = true, Running = true, Paired = true, MessagesOn = true, CanRead = true, CanSend = true, Contacts = true, NoticeAccess = true, PhoneOnline = true;
         public bool GroupSend = true;           // 1.1: Hallow Remote 1.31.1 + Remote for Android 1.8.1 (false = an older pair)
-        public string Version = "1.31";
+        public string Version = "1.32";
+        // 1.2: Call from PC - the phone's capabilities (Remote for Android 1.9: dial, its "Let my PC start calls" on, end-call), its SIMs (two or
+        // more, else none), and what the phone does with a dial: ok (places it: a "dial" event, calling) / refuse:<reason> / quiet (never answers)
+        public bool Dial = true, DialOn = true, EndCallCap = true; public object[] Sims = new object[0]; public string DialMode = "ok";
         public string SendMode = "ok";          // ok: sent at once / later: "sending", then a "sent" event / fail: an error / slow: no answer at all
         public string MmsFile;                  // the drawn picture (MakeImage)
         public readonly List<string> Seen = new List<string>();
@@ -140,9 +143,34 @@ namespace HallowMessages
             switch (cmd)
             {
                 case "msg-status":
-                    return Ok(new Dictionary<string, object> { { "version", Version }, { "paired", Paired }, { "messagesOn", MessagesOn }, { "phoneOnline", PhoneOnline }, { "lastSeen", Ms(Now.AddMinutes(-1)) },
+                {
+                    var st = new Dictionary<string, object> { { "version", Version }, { "paired", Paired }, { "messagesOn", MessagesOn }, { "phoneOnline", PhoneOnline }, { "lastSeen", Ms(Now.AddMinutes(-1)) },
                         { "groupSend", GroupSend }, { "permissions", new Dictionary<string, object> { { "readSms", CanRead }, { "sendSms", CanSend }, { "contacts", Contacts }, { "notifications", NoticeAccess }, { "calls", true }, { "groupSend", GroupSend } } },
-                        { "notifications", NoticeAccess ? Notices.ToArray() : new object[0] } });
+                        { "notifications", NoticeAccess ? Notices.ToArray() : new object[0] } };
+                    if (v >= new System.Version(1, 32)) { st["dialV"] = 1; st["dial"] = Dial; st["dialOn"] = Dial && DialOn; st["endCall"] = EndCallCap; st["sims"] = Sims; }   // 1.2: as Hallow Remote 1.32 says it
+                    return Ok(st);
+                }
+                case "msg-dial":
+                case "msg-end-call":
+                {
+                    if (v < new System.Version(1, 32)) return "error unknown command";
+                    var job = "j" + (++jobs);
+                    if (cmd == "msg-end-call")
+                    {
+                        if (!EndCallCap) return "error Ending a call from your PC needs Hallow Remote for Android 1.9 or newer on your phone - update it there";
+                        Push(new Dictionary<string, object> { { "kind", "end-call" }, { "jobId", job }, { "ok", true }, { "status", "ended" } });
+                        return Ok(new Dictionary<string, object> { { "jobId", job }, { "status", "queued" }, { "queued", true }, { "phoneConnected", PhoneOnline } });
+                    }
+                    if (parts.Length < 2 || parts.Length > 4) return "error bad request";
+                    string number, reason; var why = DialRules.Check(parts[1], out number, out reason);   // Hallow Remote checks again (the same rules)
+                    if (why != null) return "error " + why;
+                    if (!Dial) return "error Calling from your PC needs Hallow Remote for Android 1.9 or newer on your phone - update it there";
+                    if (!DialOn) return "error Calls from your PC aren't allowed on your phone - in Hallow Remote for Android, Settings > Messages on your PC > Let my PC start calls";
+                    var rid = parts.Length > 3 ? parts[3] : null;
+                    if (DialMode == "ok") Push(new Dictionary<string, object> { { "kind", "dial" }, { "jobId", job }, { "requestId", rid }, { "ok", true }, { "status", "calling" } });
+                    else if (DialMode.StartsWith("refuse:")) Push(new Dictionary<string, object> { { "kind", "dial" }, { "jobId", job }, { "requestId", rid }, { "ok", false }, { "status", "refused" }, { "reason", DialMode.Substring(7) }, { "error", "The phone said no (" + DialMode.Substring(7) + ")" } });
+                    return Ok(new Dictionary<string, object> { { "jobId", job }, { "requestId", rid }, { "status", "queued" }, { "queued", true }, { "phoneConnected", PhoneOnline } });
+                }
                 case "msg-threads":
                 {
                     int off = parts.Length > 1 ? int.Parse(parts[1]) : 0, count = parts.Length > 2 ? int.Parse(parts[2]) : 50;
