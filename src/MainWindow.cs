@@ -110,6 +110,7 @@ namespace HallowMessages
             {
                 case "notifications": body = NotificationsPage(); break;
                 case "settings": body = SettingsPage(); break;
+                case "scheduled": body = ScheduledPage(); break;   // 1.3 (Schedule13.cs)
                 default: body = MessagesPage(); break;
             }
             root.Children.Add(body);
@@ -126,7 +127,12 @@ namespace HallowMessages
         public void SetReply(string key, string t) { TextBox b; if (replies.TryGetValue(key, out b)) b.Text = t; Rebuild(); }
         public string Draft { get { return compose.Text; } }
         // --snap: the conversation scrolled to its newest text, like the window does once it's shown
-        public void SnapScroll() { if (thread != null) thread.ScrollToEnd(); }
+        public void SnapScroll() { if (thread == null) return; if (jumpEl != null && C.JumpId != null) ScrollToJump(thread, jumpEl); else thread.ScrollToEnd(); }
+        FrameworkElement jumpEl;   // 1.3: the text a search result opened at
+        static void ScrollToJump(ScrollViewer sv, FrameworkElement el)
+        {
+            try { var top = el.TransformToAncestor((Visual)sv.Content).Transform(new Point(0, 0)).Y; sv.ScrollToVerticalOffset(Math.Max(0, top - Math.Max(40, (sv.ViewportHeight - el.ActualHeight) / 2))); } catch { el.BringIntoView(); }
+        }
 
         // ================================================================ parts
         static TextBlock T(string text, double size, string brushKey, FontWeight w) { return new TextBlock { Text = text, FontSize = size, Foreground = Ui.Res(brushKey), FontWeight = w, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }; }
@@ -211,6 +217,7 @@ namespace HallowMessages
             var tabs = new StackPanel { Orientation = Orientation.Horizontal, ClipToBounds = true };
             tabs.Children.Add(NavItem("messages", "Messages", C.UnreadTotal > 0 ? C.UnreadTotal.ToString() : null));
             tabs.Children.Add(NavItem("notifications", "Notifications", C.Notices.Count > 0 ? C.Notices.Count.ToString() : null));
+            if (C.Status.ScheduleV > 0 || C.Schedules.Count > 0 || Page == "scheduled") tabs.Children.Add(NavItem("scheduled", "Scheduled", C.ScheduledOpen > 0 ? C.ScheduledOpen.ToString() : null));   // 1.3
             Grid.SetColumn(tabs, 1); g.Children.Add(tabs);
             var gear = new ToggleButton { Content = "Settings", Tag = "icon", Style = Ui.St("Ghost"), Padding = new Thickness(9, 8, 9, 8), ToolTip = "Settings", IsChecked = Page == "settings", Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
             gear.Click += (s, e) => Go("settings"); AName(gear, "Settings");
@@ -323,9 +330,9 @@ namespace HallowMessages
             if (C.ThreadsMore && C.Query.Trim().Length == 0) { var more = Ui.Ghost(C.LoadingThreads ? "Loading..." : "Load more conversations", null, () => C.LoadThreads(true)); more.HorizontalAlignment = HorizontalAlignment.Center; more.Margin = new Thickness(0, 6, 0, 6); list.Children.Add(more); }
             if (C.Query.Trim().Length >= 2)
             {
-                var lab = Ui.Label("In messages"); lab.Margin = new Thickness(8, 14, 0, 6); list.Children.Add(lab);
+                var lab = Ui.Label(C.HitsFromHistory ? "In messages (the history on this PC)" : "In messages"); lab.Margin = new Thickness(8, 14, 0, 6); list.Children.Add(lab);
                 if (C.Searching) list.Children.Add(Pad(Muted("Searching every text...")));
-                else if (C.Hits != null && C.Hits.Count == 0) list.Children.Add(Pad(Muted("No text has \"" + C.Query.Trim() + "\".")));
+                else if (C.Hits != null && C.Hits.Count == 0) list.Children.Add(Pad(Muted(C.HitsFromHistory ? "No text on this PC matches." : "No text has \"" + C.Query.Trim() + "\".")));
                 else if (C.Hits != null) foreach (var m in C.Hits.Take(40)) list.Children.Add(HitRow(m));
             }
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = list, Focusable = false };
@@ -336,7 +343,7 @@ namespace HallowMessages
         static Border Pad(UIElement e) { return new Border { Padding = new Thickness(10, 8, 10, 8), Child = e }; }
         UIElement SearchBox()
         {
-            search.Style = Ui.St("Search"); search.ToolTip = "Search names, numbers and every text (Ctrl+F)"; AName(search, "Search");
+            search.Style = Ui.St("Search"); search.ToolTip = C.History != null && C.History.Count > 0 ? "Search names, numbers and every text on this PC (Ctrl+F) - also \"a phrase\", from:Alex, from:me, has:picture, before:2026-01-31, after:2025-06-01, on:yesterday" : "Search names, numbers and every text (Ctrl+F)"; AName(search, "Search");
             if (search.Text != C.Query) search.Text = C.Query;
             var g = new Grid();
             g.Children.Add(search);
@@ -383,16 +390,20 @@ namespace HallowMessages
         }
         UIElement HitRow(Message m)
         {
-            var c = C.ThreadOf(m);
+            var c = C.ConversationFor(m);   // 1.3: a conversation only in the history on this PC too
             var sp = new StackPanel();
             var top = new DockPanel();
             var tm = T(Fmt.ListTime(m.Date, C.Now()), 11, "Muted", FontWeights.Normal); DockPanel.SetDock(tm, Dock.Right); top.Children.Add(tm);
             top.Children.Add(T(c != null ? c.Title : Fmt.Number(m.From) ?? "Conversation", 12.5, "Text", FontWeights.SemiBold));
             sp.Children.Add(top);
             var body = new TextBlock { FontSize = 11.5, Foreground = Ui.Res("Muted"), TextWrapping = TextWrapping.Wrap, MaxHeight = 34, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) };
-            Highlight(body, Fmt.OneLine((m.Out ? "You: " : "") + m.Body, 160), C.Query.Trim());
+            var q = C.Query.Trim();
+            if (C.HitsFromHistory) { var hq = HistoryQuery.Parse(q, C.Now()); q = hq.Phrases.FirstOrDefault() ?? hq.Words.FirstOrDefault() ?? ""; }
+            Highlight(body, Fmt.OneLine((m.Out ? "You: " : "") + (m.Body.Length == 0 && m.Mms.Count > 0 ? "Picture" : m.Body), 160), q);
             sp.Children.Add(body);
-            return RowShell(sp, false, () => { if (c != null) C.OpenThread(c); }, null);
+            var row = RowShell(sp, false, () => C.JumpTo(m), null);   // 1.3: opens the conversation at this text
+            AName(row, (c != null ? c.Title : "Conversation") + ", " + Fmt.OneLine(m.Body, 80));
+            return row;
         }
         static void Highlight(TextBlock tb, string text, string q)
         {
@@ -457,6 +468,7 @@ namespace HallowMessages
             }
             var head = ThreadHeader(c.Title, sub, av, right); DockPanel.SetDock(head, Dock.Top); dp.Children.Add(head);
             var comp = ComposeArea(c.Id ?? ("new:" + c.To)); DockPanel.SetDock(comp, Dock.Bottom); dp.Children.Add(comp);
+            if (C.JumpOlderOnly) { var jb = JumpBar(); DockPanel.SetDock(jb, Dock.Bottom); dp.Children.Add(jb); }   // 1.3
             dp.Children.Add(Bubbles(c));
             return dp;
         }
@@ -467,7 +479,7 @@ namespace HallowMessages
             if (C.LoadingThread && C.OpenMsgs.Count == 0) sp.Children.Add(Pad(Muted("Loading the conversation...")));
             if (C.OpenError != null) sp.Children.Add(Banner("triangle-exclamation", Amber, C.OpenError, Ui.Ghost("Try again", null, () => C.OpenThread(c))));
             if (!C.LoadingThread && C.OpenError == null && C.OpenMsgs.Count == 0) sp.Children.Add(Pad(WrapMuted(c.Id == null ? "A new conversation - your first text goes out from your phone." : "No texts here yet.")));
-            var msgs = C.OpenMsgs;
+            var msgs = C.OpenMsgs; FrameworkElement jumpTo = null;
             DateTime lastDay = DateTime.MinValue;
             for (int i = 0; i < msgs.Count; i++)
             {
@@ -477,19 +489,24 @@ namespace HallowMessages
                 bool lastOfRun = next == null || next.Out != m.Out || (next.Date - m.Date).TotalMinutes > 10 || next.Date.Date != m.Date.Date || c.Group && !m.Out && next.From != m.From;
                 var prev = i > 0 ? msgs[i - 1] : null;
                 bool firstOfRun = prev == null || prev.Out != m.Out || (m.Date - prev.Date).TotalMinutes > 10 || prev.Date.Date != m.Date.Date || c.Group && !m.Out && prev.From != m.From;
-                sp.Children.Add(Bubble(c, m, firstOfRun, lastOfRun || m.State == "sending" || m.State == "failed"));
+                var bu = Bubble(c, m, firstOfRun, lastOfRun || m.State == "sending" || m.State == "failed");
+                if (m.Id != null && m.Id == C.JumpId) jumpTo = bu as FrameworkElement;
+                sp.Children.Add(bu);
             }
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = sp, Focusable = false };
             var key = c.Id ?? c.To;
             if (threadShown != key) { threadAtBottom = true; threadShown = key; }
+            var jump = jumpTo != null && jumpShown != C.JumpId ? jumpTo : null;   // 1.3: a search result opened here - scrolled to it once
+            if (jump != null) { jumpShown = C.JumpId; threadAtBottom = false; }
             var keep = threadAtBottom; double offset = 0;
             if (!keep && thread == null) offset = lastThreadOffset;
-            sv.Loaded += (s, e) => { if (keep) sv.ScrollToEnd(); else sv.ScrollToVerticalOffset(offset); };
+            jumpEl = jumpTo;
+            sv.Loaded += (s, e) => { if (jump != null) { Dispatcher.BeginInvoke(new Action(() => ScrollToJump(sv, jump)), DispatcherPriority.Loaded); return; } if (keep) sv.ScrollToEnd(); else sv.ScrollToVerticalOffset(offset); };
             sv.ScrollChanged += (s, e) => { if (e.ExtentHeightChange != 0 && threadAtBottom) { sv.ScrollToEnd(); return; } threadAtBottom = sv.VerticalOffset >= sv.ScrollableHeight - 24; lastThreadOffset = sv.VerticalOffset; };
             thread = sv;
             return sv;
         }
-        double lastThreadOffset;
+        double lastThreadOffset; string jumpShown;
         static UIElement DayLine(string text)
         {
             var t = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Ui.Res("Muted"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 8) };
@@ -528,6 +545,7 @@ namespace HallowMessages
                 CornerRadius = m.Out ? new CornerRadius(r, r, small, r) : new CornerRadius(r, r, r, small), HorizontalAlignment = m.Out ? HorizontalAlignment.Right : HorizontalAlignment.Left,
             };
             if (m.State == "failed") { bubble.BorderBrush = Red; bubble.BorderThickness = new Thickness(1); }
+            else if (m.Id != null && m.Id == C.JumpId) { bubble.BorderBrush = Accent.Brush; bubble.BorderThickness = new Thickness(2); AName(bubble, "The text you searched for"); }   // 1.3
             var menu = new ContextMenu();
             if (!string.IsNullOrEmpty(m.Body)) menu.Items.Add(MenuItem("Copy text", "copy", () => C.Copy(m)));
             foreach (var p in m.Mms.Where(x => x.File != null)) { var pp = p; menu.Items.Add(MenuItem("Open image", "image", () => C.OpenPicture(pp))); }
@@ -630,6 +648,11 @@ namespace HallowMessages
             right.Children.Add(counter);
             var send = Primary("Send", C.Open != null && C.Open.Group && !C.NewMode ? "Send to everyone in the group (Enter)" : "Send (Enter)", Send); send.IsEnabled = C.CanSend && !blocked; AName(send, "Send");
             right.Children.Add(send);
+            if (!C.NewMode && C.Open != null && C.Open.Addresses.Count > 0 && C.Status.ScheduleV > 0 && C.Status.Schedule)   // 1.3: send it later
+            {
+                var sch = Ui.Ghost("Schedule", "Send it later - your phone sends it at the time you pick, with this PC off too", ScheduleFromCompose); sch.IsEnabled = C.CanSend && !blocked; sch.Padding = new Thickness(8, 4, 8, 4); sch.FontSize = 11.5; sch.Margin = new Thickness(0, 4, 0, 0); sch.HorizontalAlignment = HorizontalAlignment.Center; AName(sch, "Schedule");
+                right.Children.Add(sch);
+            }
             DockPanel.SetDock(right, Dock.Right); dp.Children.Add(right);
             var g = new Grid(); g.Children.Add(compose);
             Hint(g, compose, "Text message", 14);
@@ -797,14 +820,16 @@ namespace HallowMessages
             tl.Children.Add(look);
             sp.Children.Add(Card(tl));
             sp.Children.Add(Card(CallsCard()));   // 1.2
+            sp.Children.Add(Card(HistoryCard()));   // 1.3 (History13.cs)
+            sp.Children.Add(Card(BackupsCard()));   // 1.3 (Schedule13.cs)
             var pr = new StackPanel(); pr.Children.Add(Ui.Label("Privacy"));
-            pr.Children.Add(Wrap("Your texts travel from your phone to Hallow Remote on this PC over your own network (or your Tailscale), and from there to this window. Nothing goes to any server, and Hallow Messages never writes a text, a name or a number to disk - Hallow Remote keeps its own encrypted copy (the newest 10,000 or so). Other Hallow apps only ever see counts.", "Text"));
+            pr.Children.Add(Wrap("Your texts travel from your phone to Hallow Remote on this PC over your own network (or your Tailscale), and from there to this window. Nothing goes to any server. Hallow Remote keeps its own encrypted copy (the newest 10,000 or so); Hallow Messages writes a text, a name or a number to disk only when Full history is on - encrypted, with a key sealed for your Windows account. Other Hallow apps only ever see counts.", "Text"));
             var rcs = WrapMuted("RCS chats (\"chat features\" in Google Messages) can't be shown: Android doesn't give other apps access to them. SMS and MMS only."); rcs.Margin = new Thickness(0, 8, 0, 0); pr.Children.Add(rcs);
             var fg = Ui.Ghost("Forget everything on this PC", "Clears Hallow Remote's copy of your texts and this app's pins and read marks - nothing on the phone", () => C.Forget());
             fg.Foreground = Red; fg.HorizontalAlignment = HorizontalAlignment.Left; fg.Margin = new Thickness(-10, 10, 0, 0); pr.Children.Add(fg);
             sp.Children.Add(Card(pr));
             var ab = new StackPanel(); ab.Children.Add(Ui.Label("About"));
-            ab.Children.Add(Wrap("Hallow Messages " + Program.Version + " - your Android phone's texts and notifications on this PC, through Hallow Remote. Needs Hallow Remote 1.31 or newer and Remote for Android 1.8 with Messages on your PC switched on (calling from the PC: Hallow Remote 1.32 and Remote for Android 1.9).", "Text"));
+            ab.Children.Add(Wrap("Hallow Messages " + Program.Version + " - your Android phone's texts and notifications on this PC, through Hallow Remote. Needs Hallow Remote 1.31 or newer and Remote for Android 1.8 with Messages on your PC switched on (calling from the PC: Hallow Remote 1.32 and Remote for Android 1.9; full history, scheduled texts and phone backups: Hallow Remote 1.33 and Remote for Android 1.10).", "Text"));
             var arow = new WrapPanel { Margin = new Thickness(-10, 10, 0, 0) };
             if (C.HasUpdate) { var ib = Ui.Btn("Install the update", null, () => C.InstallUpdate(this)); ib.Margin = new Thickness(10, 0, 8, 0); arow.Children.Add(ib); }
             else { var cb = Ui.Ghost("Check for updates", null, () => C.CheckForUpdate(true)); cb.Margin = new Thickness(0, 0, 8, 0); arow.Children.Add(cb); }

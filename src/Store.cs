@@ -30,6 +30,9 @@ namespace HallowMessages
         public bool ShowPreview = true;         // the notice shows the text (off: "New message from ...")
         public bool CloseToTray = true;         // the window's X keeps Hallow Messages in the tray (Quit is in the tray menu)
         public string LastUpdateCheck, LastCrashShown;
+        public bool HistoryOn;                  // 1.3: full history on this PC, encrypted (History13.cs) - off until you turn it on
+        public string HistoryRange = "1y";     // 1.3: how far back: 3m, 1y or all
+        public bool HistoryPaused;              // 1.3: the background fetch waits
 
         public static bool Frozen;   // --snap: nothing is written
         static string FilePath { get { return Path.Combine(Paths.Dir, "settings.json"); } }
@@ -43,6 +46,7 @@ namespace HallowMessages
         {
             if (s == null) s = new MessagesSettings();
             s.Look = HallowMessages.Look.Normalize(s.Look);
+            if (s.HistoryRange != "3m" && s.HistoryRange != "1y" && s.HistoryRange != "all") s.HistoryRange = "1y";
             return s;
         }
         public void Save()

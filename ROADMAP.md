@@ -1,6 +1,24 @@
 # Hallow Messages - roadmap
 
-## 1.2 (this version)
+## 1.3 (this version)
+- Full history on this PC (`src/History13.cs`): off by default; `msg-history <cursor|-> <limit> <sinceMs> <waitS>` (Hallow Remote 1.33
+  -> Remote for Android 1.10's `fetch-history` job), pages of 200 newest first, 2 s apart at least, back-off 10 s .. 10 min after an
+  error, `pending` = ask the same page again; state.json keeps the cursor (resumable); after the first pass it catches up from the
+  newest until a page holds nothing new; texts from `msg-watch` are kept as they arrive
+- The store: `%APPDATA%\HallowMessages\history\log.bin` - append-only records [len][12-byte nonce][AES-256-GCM ciphertext + 16-byte
+  tag] (BCrypt, AAD "HMH1"), the 32-byte key in key.bin sealed with DPAPI (CurrentUser + entropy); a torn tail is cut off, a damaged
+  record stops the load there (Settings says so), a key from another account starts again; compaction when the file is 3x what's live
+- Search over the history (word index with prefixes, "phrases", from:, from:me, has:picture, before:/after:/on: with
+  today/yesterday), jump to a text (40 either side, marked, Show the newest), Load older from the history first
+- Settings: on/off, how far back (3 months / 1 year / everything), Pause, counts + size, Forget history (asks, Danger); Forget
+  everything forgets the history too
+- Scheduled texts (`src/Schedule13.cs`): `msg-schedule <to> <atMs> <base64> <clientId|-> [scheduleId]`, `msg-schedule-cancel <id>`,
+  `msg-schedules [refresh]`, `schedule` / `schedule-cancel` / `schedules` events; Schedule window (day + time + quick picks);
+  Scheduled tab (Edit, Cancel it - asks; late > 1 day: Send now - asks); inexact alarms said; nothing sent to an older Remote / phone
+- Phone backups: `msg-backups` (names, sizes, dates, folder, keep) in Settings; a `backup` event refreshes it
+- status.json: `scheduled`, `historyOn`, `historyTexts` (counts only); the family pipe can open `scheduled`
+
+## 1.2
 - Call from PC (`src/Calls12.cs`): Call in a conversation's header / right-click menu (one person, never a group) and on New
   message's contacts; a dial pad window (Ctrl+D) with keys, Delete, Paste (the first number in the clipboard's text - only when
   clicked), SIM choice when the phone reports two or more; `msg-dial <number> <sim|-> <requestId>` / `msg-end-call` (Hallow Remote 1.32)
@@ -38,6 +56,11 @@
   --snap, tests against a fake Remote pipe
 
 ## Not verified yet
+- 1.3 with a real phone: a full history pass over tens of thousands of texts (time, Remote for Android 1.10's paging cursor at equal
+  dates, memory), a scheduled text actually sent by the phone's alarm with the PC off (exact and inexact alarms, after a reboot),
+  the late (> 1 day) hold, and a real backup arriving from Hallow Messages for Android 1.3. Tested against the fake Remote, and
+  Remote 1.33 + the phone side by Remote for Android's cross tests
+- 1.3's Schedule window by hand (Enter, Esc, typing a time in another culture's format)
 - 1.2 with a real phone: a call actually placed by Remote for Android 1.9 (TelecomManager.placeCall, the default phone app), the
   SIM picked on a dual-SIM phone, End call ending it, the offhook / idle events closing "Calling ...", and Android's own emergency
   list refusing a local number the PC's list doesn't know. Tested only against the fake Remote (and Remote 1.32 + the phone side

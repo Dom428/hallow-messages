@@ -25,14 +25,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.2";
+        public const string Version = "1.3";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -203,6 +203,7 @@ namespace HallowMessages
                 if (r.Status.Notices != null) { var drafts = Notices.ToDictionary(n => n.Key, n => n); Notices = r.Status.Notices.OrderByDescending(n => n.Time).ToList(); foreach (var n in Notices) { PhoneNotice old; if (drafts.TryGetValue(n.Key, out old)) { n.Draft = old.Draft; } } }
             }
             if (r.Threads != null) ApplyThreads(r.Threads, r.More, false);
+            Text13Ready();   // 1.3: full history, scheduled texts, phone backups (History13.cs, Schedule13.cs)
             Fire();
         }
         public void LoadThreads(bool more)
@@ -238,7 +239,7 @@ namespace HallowMessages
         public void OpenThread(Conversation c)
         {
             if (c == null) return;
-            NewMode = false; Open = c; OpenMsgs = new List<Message>(); OpenMore = false; OpenError = null;
+            NewMode = false; Open = c; OpenMsgs = new List<Message>(); OpenMore = false; OpenError = null; JumpId = null; JumpOlderOnly = false;
             MarkRead(c);
             if (c.Id == null) { Fire(); return; }
             LoadingThread = true; Fire();
@@ -251,14 +252,16 @@ namespace HallowMessages
                     if (Open == null || Open.Id != id) return;
                     LoadingThread = false;
                     if (l == null) OpenError = r.NoAnswer ? "Hallow Remote didn't answer." : "Hallow Remote couldn't open this conversation: " + Fmt.OneLine(r.Text, 100);
-                    else { OpenMsgs = l.OrderBy(m => m.Date).ToList(); OpenMore = more; OpenMsgs.AddRange(Pending.Where(p => p.ThreadId == id && !OpenMsgs.Any(m => m.Id != null && m.Id == p.Id))); LoadPictures(); }
+                    else { OpenMsgs = l.OrderBy(m => m.Date).ToList(); OpenMore = more || HistoryHasOlder(id, OpenMsgs); OpenMsgs.AddRange(Pending.Where(p => p.ThreadId == id && !OpenMsgs.Any(m => m.Id != null && m.Id == p.Id))); LoadPictures(); }
                     Fire();
                 });
             }, "thread");
         }
         public void LoadOlder()
         {
-            if (Open == null || Open.Id == null || LoadingThread || !OpenMore) return;
+            if (Open == null || Open.Id == null || LoadingThread) return;
+            if (LoadOlderFromHistory()) return;   // 1.3: the history on this PC first (at once)
+            if (!OpenMore) return;
             var known = OpenMsgs.Where(m => m.Id != null && m.Date != DateTime.MinValue).ToList(); if (known.Count == 0) return;
             long before = J.UnixMs(known.Min(m => m.Date)); var id = Open.Id;
             LoadingThread = true; Fire();
@@ -398,7 +401,8 @@ namespace HallowMessages
         int searchSeq;
         public void SetQuery(string q)
         {
-            Query = q ?? ""; Hits = null; var t = Query.Trim(); var n = ++searchSeq;
+            Query = q ?? ""; Hits = null; HitsFromHistory = false; var t = Query.Trim(); var n = ++searchSeq;
+            if (t.Length >= 2 && SearchHistory(t)) { Fire(); return; }   // 1.3: every text kept on this PC, with from:/has:/dates
             if (t.Length < 2 || !Ready) { Searching = false; Fire(); return; }
             Searching = true; Fire();
             Background(() => { bool more; var l = Link.ParseMessages(Link.Search(t), out more); OnUi(() => { if (n != searchSeq) return; Searching = false; Hits = l ?? new List<Message>(); Fire(); }); }, "search");
@@ -492,6 +496,8 @@ namespace HallowMessages
                 else if (kind == "notification-removed") { var k = J.Str(e, "key", "id"); Notices.RemoveAll(x => x.Key == k); }
                 else if (kind == "call") OnCall(Parse.Call(J.Obj(J.Get(e, "call")) ?? e));
                 else if (kind == "dial" || kind == "end-call") OnDialEvent(kind, e);   // 1.2: the phone's answer to Call from PC
+                else if (kind == "schedule" || kind == "schedule-cancel" || kind == "schedules") OnScheduleEvent(kind, e);   // 1.3: scheduled texts
+                else if (kind == "backup") LoadBackups();   // 1.3: a phone backup arrived in Hallow Remote
                 else if (kind == "status" || kind == "sync" || kind == "threads" || kind == "reload") reload = true;
             }
             Fire();
@@ -503,6 +509,7 @@ namespace HallowMessages
             var tc = Parse.Thread(J.Get(e, "thread"));
             if (m.ThreadId == null && tc != null) m.ThreadId = tc.Id;
             if (m.Date == DateTime.MinValue) m.Date = Now();
+            HistoryKeep(m, tc ?? Threads.FirstOrDefault(x => x.Id == m.ThreadId));   // 1.3
             // our own text coming back from the phone: the pending one gets its id instead of a second bubble
             if (m.Out)
             {
@@ -565,13 +572,14 @@ namespace HallowMessages
         // ================================================================ forget
         public string Forget()
         {
-            if (!Ask.Confirm(Win, "Forget everything on this PC?", "Hallow Remote's copy of your texts on this PC (its encrypted cache) and Hallow Messages' pins and read marks are cleared. Nothing is deleted on your phone - your texts stay there.\n\nThis can't be undone here. While Messages on your PC stays on in Remote for Android, Hallow Remote fetches your conversations again; turn it off on the phone to stop that.", "Forget everything", "Keep it", AskTone.Danger)) return "declined";
+            if (!Ask.Confirm(Win, "Forget everything on this PC?", "Hallow Remote's copy of your texts on this PC (its encrypted cache) and Hallow Messages' pins and read marks are cleared, and so is the full history this app keeps on this PC (if it is on). Nothing is deleted on your phone - your texts stay there.\n\nThis can't be undone here. While Messages on your PC stays on in Remote for Android, Hallow Remote fetches your conversations again; turn it off on the phone to stop that.", "Forget everything", "Keep it", AskTone.Danger)) return "declined";
             Background(() =>
             {
                 var r = Link.Forget();
                 OnUi(() =>
                 {
                     if (!r.Ok) { Say(r.NoAnswer ? "Hallow Remote isn't running, so its copy couldn't be cleared - nothing was forgotten." : r.Unknown ? "Update Hallow Remote to 1.31 to forget its copy." : "Hallow Remote said: " + Fmt.OneLine(r.Text, 120)); return; }
+                    if (History != null) History.Forget(); HitsFromHistory = false; JumpId = null; JumpOlderOnly = false;   // 1.3
                     L.Clear(); Threads = new List<Conversation>(); ThreadsLoaded = false; Open = null; OpenMsgs = new List<Message>(); Pending.Clear(); Notices.Clear(); Hits = null; Query = ""; Drafts.Clear(); Call = null; DialNumber = "";
                     Say("Forgotten: this PC no longer holds your texts.");
                 });
@@ -600,7 +608,7 @@ namespace HallowMessages
 
         // ================================================================ the family pipe (counts only)
         static string Ok(Dictionary<string, object> d) { return "ok " + Family.Json(d); }
-        public static readonly string[] Pages = { "messages", "notifications", "settings" };
+        public static readonly string[] Pages = { "messages", "notifications", "scheduled", "settings" };
         public string Command(string line)
         {
             var l = (line ?? "").Trim(); if (l.Length == 0) return "error no command";
@@ -638,7 +646,7 @@ namespace HallowMessages
             return Family.Json(new Dictionary<string, object> {
                 { "app", "Messages" }, { "version", Program.Version }, { "updated", Family.Time(DateTime.Now) }, { "running", !exiting },
                 { "link", State.ToString().ToLowerInvariant() }, { "remoteInstalled", State != LinkState.NotInstalled }, { "paired", Status.Paired && State != LinkState.NotPaired },
-                { "conversations", Threads.Count }, { "unread", UnreadTotal }, { "notifications", Notices.Count }, { "sending", Sending }, { "failed", Failed },
+                { "conversations", Threads.Count }, { "unread", UnreadTotal }, { "notifications", Notices.Count }, { "scheduled", ScheduledOpen }, { "historyOn", S.HistoryOn }, { "historyTexts", History != null ? History.Count : 0 }, { "sending", Sending }, { "failed", Failed },
                 { "callRinging", Call != null }, { "callingFromPc", CallingNow },{ "notificationsOn", S.Notifications }, { "gameRunning", GameNow }, { "quietNow", QuietNow }, { "popups", Popups.Count }, { "trayMode", TrayIcon != null },
                 { "look", Look.IsLight ? "light" : "dark" }, { "lastCrash", Crash.Last().HasValue ? Family.Time(Crash.Last().Value) : null } });
         }

@@ -1,4 +1,4 @@
-// Hallow Messages - a made-up phone for --snap and the tests: DemoRemote answers the msg-* commands exactly like Hallow Remote 1.32's
+// Hallow Messages - a made-up phone for --snap and the tests: DemoRemote answers the msg-* commands exactly like Hallow Remote 1.32's (1.33's: Demo13.cs)
 // pipe would, from invented conversations (fictional names, 555-01xx numbers), invented notifications and a drawn picture for the MMS.
 // The tests serve the same answers on a test-only pipe (tests\MessagesTests.cs), so the real pipe client is tested end to end.
 // Nothing here reads or sends anything real.
@@ -12,12 +12,12 @@ using System.Threading;
 
 namespace HallowMessages
 {
-    public class DemoRemote : IRemote
+    public partial class DemoRemote : IRemote
     {
         public static readonly DateTime Now = new DateTime(2026, 12, 3, 14, 20, 0);
         public bool IsInstalled = true, Running = true, Paired = true, MessagesOn = true, CanRead = true, CanSend = true, Contacts = true, NoticeAccess = true, PhoneOnline = true;
         public bool GroupSend = true;           // 1.1: Hallow Remote 1.31.1 + Remote for Android 1.8.1 (false = an older pair)
-        public string Version = "1.32";
+        public string Version = "1.33";
         // 1.2: Call from PC - the phone's capabilities (Remote for Android 1.9: dial, its "Let my PC start calls" on, end-call), its SIMs (two or
         // more, else none), and what the phone does with a dial: ok (places it: a "dial" event, calling) / refuse:<reason> / quiet (never answers)
         public bool Dial = true, DialOn = true, EndCallCap = true; public object[] Sims = new object[0]; public string DialMode = "ok";
@@ -140,6 +140,7 @@ namespace HallowMessages
             System.Version v; System.Version.TryParse(Version, out v);
             if (cmd == "ping") return Ok(new Dictionary<string, object> { { "app", "Remote" }, { "version", Version } });
             if (cmd.StartsWith("msg-") && (v == null || v < new System.Version(1, 31))) return "error unknown command";
+            var r13 = Handle13(cmd, parts, v); if (r13 != null) return r13;   // 1.3: msg-history, msg-schedule*, msg-backups (Demo13.cs)
             switch (cmd)
             {
                 case "msg-status":
@@ -147,6 +148,7 @@ namespace HallowMessages
                     var st = new Dictionary<string, object> { { "version", Version }, { "paired", Paired }, { "messagesOn", MessagesOn }, { "phoneOnline", PhoneOnline }, { "lastSeen", Ms(Now.AddMinutes(-1)) },
                         { "groupSend", GroupSend }, { "permissions", new Dictionary<string, object> { { "readSms", CanRead }, { "sendSms", CanSend }, { "contacts", Contacts }, { "notifications", NoticeAccess }, { "calls", true }, { "groupSend", GroupSend } } },
                         { "notifications", NoticeAccess ? Notices.ToArray() : new object[0] } };
+                    Status13(st, v);   // 1.3 (Demo13.cs)
                     if (v >= new System.Version(1, 32)) { st["dialV"] = 1; st["dial"] = Dial; st["dialOn"] = Dial && DialOn; st["endCall"] = EndCallCap; st["sims"] = Sims; }   // 1.2: as Hallow Remote 1.32 says it
                     return Ok(st);
                 }

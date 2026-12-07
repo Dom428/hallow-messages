@@ -65,6 +65,7 @@ namespace HallowMessages
         public bool CanRead = true, CanSend = true, Contacts = true, NoticeAccess = true, Calls = true, MmsSend;
         public bool GroupSend;   // 1.1: a reply to a group goes to everyone (Hallow Remote 1.31.1 + Remote for Android 1.8.1)
         public bool Dial, DialOn, EndCall; public int DialV; public List<SimChoice> Sims = new List<SimChoice>();   // 1.2: Call from PC (Hallow Remote 1.32 + Remote for Android 1.9, Calls12.cs)
+        public int HistoryV, ScheduleV, BackupV, ScheduleCount; public bool History, Schedule;   // 1.3: full history, scheduled texts, phone backups (Hallow Remote 1.33 + Remote for Android 1.10)
         public DateTime? LastSeen; public List<PhoneNotice> Notices;
         public List<string> Missing { get { var l = new List<string>(); if (!CanRead) l.Add("read texts"); if (!CanSend) l.Add("send texts"); if (!Contacts) l.Add("contacts"); if (!NoticeAccess) l.Add("notification access"); if (!Calls) l.Add("phone calls"); return l; } }
     }
@@ -202,6 +203,7 @@ namespace HallowMessages
                 else if (m.Contains("phone") || m.Contains("call")) s.Calls = false;
             }
             Calls(d, s);   // 1.2
+            Text13(d, s);  // 1.3
             var ns = J.Get(d, "notifications");
             if (ns != null) s.Notices = J.Arr(ns).Select(Notice).Where(n => n != null).ToList();
             return s;

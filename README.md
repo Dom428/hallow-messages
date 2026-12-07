@@ -11,6 +11,25 @@ It's part of the Hallow family: a window with a tray icon, light and dark looks 
 **Needs:** Hallow Remote 1.31 or newer on this PC, paired with Remote for Android 1.8 or newer, with *Messages on your PC*
 switched on in the phone app. Replying to a **group** text needs Hallow Remote 1.31.1 and Remote for Android 1.8.1. **Calling**
 from the PC needs Hallow Remote 1.32 and Remote for Android 1.9, with *Let my PC start calls* switched on in the phone app.
+**Full history**, **scheduled texts** and **phone backups** need Hallow Remote 1.33 and Remote for Android 1.10.
+
+## What's new in 1.3
+
+- **Full history on this PC** (Settings > *Full history on this PC*, off until you turn it on) - every text from your phone, kept
+  **encrypted** on this PC: AES-256-GCM, with a key sealed for your Windows account (DPAPI), so the copy can't be read from another
+  account or PC. It's fetched quietly in the background, a page of 200 at a time (2 s apart at least, slower after an error),
+  newest first, and goes on where it stopped after a restart. **How far back**: 3 months, 1 year (the default) or everything.
+  **Pause** / **Resume**, how many texts are kept and how much room they take, and **Forget history on this PC** (asks first).
+- **Search finds anything** once history is on - at once, on this PC: words, `"a phrase"`, `from:Alex`, `from:me`,
+  `has:picture`, `before:2026-01-31`, `after:2025-06-01`, `on:yesterday`. A result opens its conversation **at that text**
+  (marked), with *Show the newest* to go back; *Load older messages* goes back as far as the history does.
+- **Scheduled texts** - the clock button under **Send** (*Schedule*): write the text, pick the day and time (or *In 1 hour*,
+  *Tonight 8 PM*, *Tomorrow 9 AM*), and your **phone** sends it then - with this PC off too. A **Scheduled** tab lists them:
+  **Edit** the words or the time, **Cancel it** (asks first). If the phone was off and a text is more than a day late, the phone
+  holds it: **Send now** asks first. When the phone only allows inexact alarms it says so (it may go a few minutes late).
+- **Phone backups** - Settings > *Phone backups* shows the backups Hallow Messages for Android sends to this PC through Remote for
+  Android 1.10 and Hallow Remote 1.33 (which keeps the newest few in a folder you pick there), and opens that folder.
+- With an older Hallow Remote or phone app nothing changes: everything works as before, and each new part says what to update.
 
 ## What's new in 1.2
 
@@ -86,9 +105,14 @@ from the PC needs Hallow Remote 1.32 and Remote for Android 1.9, with *Let my PC
 
 - Your texts go phone -> Hallow Remote on this PC (the existing pairing, over your home network or Tailscale) -> this window,
   through Hallow Remote's pipe, which only your Windows account can open. No server, no account, no cloud.
-- Hallow Messages never writes a text, a name or a number to disk: `local.json` holds pinned conversation ids and "read up to"
-  times only. Hallow Remote keeps its own encrypted (DPAPI) copy, capped, which *Forget everything* clears.
-- Other Hallow apps (and `status.json`) only see counts: conversations, unread, notifications, sending, failed, a call ringing.
+- Unless you turn on *Full history*, Hallow Messages never writes a text, a name or a number to disk: `local.json` holds pinned
+  conversation ids and "read up to" times only. Hallow Remote keeps its own encrypted (DPAPI) copy, capped, which *Forget
+  everything* clears.
+- *Full history* (1.3, off by default) keeps your texts in `history\log.bin`, each record AES-256-GCM encrypted with a key
+  that is sealed for your Windows account (DPAPI) - unreadable from another account or PC. *Forget history* (and *Forget
+  everything*) deletes the file and the key.
+- Other Hallow apps (and `status.json`) only see counts: conversations, unread, notifications, sending, failed, a call ringing,
+  scheduled texts, how many texts the history holds.
 - **RCS chats can't be shown** - Android doesn't give other apps access to them. SMS and MMS only.
 
 ## How it talks to Hallow Remote
@@ -99,7 +123,10 @@ One line per connection on Hallow Remote's family pipe (`HallowFamily.Remote.<us
 `msg-watch [cursor]` (a long poll for texts, notifications, calls and send results) and `msg-forget`. A Remote that answers
 `error unknown command` is older than 1.31. 1.2 adds `msg-dial <number> <sim|-> <requestId>` and `msg-end-call` (Hallow Remote
 1.32; `msg-status` says `dial` / `dialOn` / `endCall` / `sims`, and `msg-watch` brings `dial` / `end-call` events with the phone's
-answer) - the number is cleaned and checked here first (`src/Calls12.cs`, the same rules as Remote and the phone). The JSON is read leniently (see `src/Model.cs`), so names Remote adds later don't break
+answer) - the number is cleaned and checked here first (`src/Calls12.cs`, the same rules as Remote and the phone). 1.3 adds `msg-history <cursor|-> <limit> <sinceMs> <waitS>`,
+`msg-schedule <to> <atMs> <base64 body> <clientId|-> [scheduleId]`, `msg-schedule-cancel <id>`, `msg-schedules [refresh]` and
+`msg-backups` (Hallow Remote 1.33; `msg-status` says `historyV` / `history` / `scheduleV` / `schedule` / `scheduleCount` / `backupV`,
+and `msg-watch` brings `schedule` / `schedule-cancel` / `schedules` / `backup` events). The JSON is read leniently (see `src/Model.cs`), so names Remote adds later don't break
 anything.
 
 ## The family pipe and `--cmd`

@@ -10,7 +10,7 @@ using System.Windows.Controls;
 
 namespace HallowMessages
 {
-    public static class Snaps
+    public static partial class Snaps
     {
         static string pic;
         public static void All(Application app, string dir)
@@ -144,6 +144,8 @@ namespace HallowMessages
                     asked = null; c.Forget();
                     if (asked != null) { Ask.SnapOver(w, asked); Save(w, dir, "dialog-forget-" + tag, wide, h); }
                     Done(w);
+                    All13(dir, look, tag, wide, h, narrow);   // 1.3: full history, scheduled texts, phone backups (Snaps13.cs)
+                    Ask.Answer = s => { asked = s; return false; };
                     // every state before there's anything to show
                     foreach (var st in new[] { "not-installed", "not-running", "too-old", "not-paired", "messages-off", "no-sms-permission", "checking" })
                     {

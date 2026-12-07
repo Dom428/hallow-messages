@@ -79,7 +79,8 @@ namespace HallowMessages.Tests
         public FakeRemotePipe(DemoRemote d)
         {
             D = d; name = PipeRemote.PipeName;
-            new Thread(() =>
+            // three listeners, so one is always waiting (with one, a quick next call could find no pipe for a moment)
+            for (int k = 0; k < 3; k++) new Thread(() =>
             {
                 while (!stop)
                 {
@@ -111,7 +112,7 @@ namespace HallowMessages.Tests
         public void Dispose()
         {
             stop = true;
-            try { using (var c = new NamedPipeClientStream(".", name, PipeDirection.InOut)) c.Connect(300); } catch { }   // wakes the waiting server
+            for (int k = 0; k < 3; k++) try { using (var c = new NamedPipeClientStream(".", name, PipeDirection.InOut)) c.Connect(300); } catch { }   // wakes the waiting listeners
             for (int i = 0; i < 40 && new PipeRemote().PipeThere(); i++) Thread.Sleep(25);
         }
     }
@@ -135,7 +136,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.2.0.0" && FileVersion() == "1.2.0.0" && Program.Version == "1.2", "version 1.2 / FileVersion 1.2.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.3.0.0" && FileVersion() == "1.3.0.0" && Program.Version == "1.3", "version 1.3 / FileVersion 1.3.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();
@@ -169,6 +170,18 @@ namespace HallowMessages.Tests
                 DialPadRules();
                 CallingUi();
                 CallingOverThePipe();
+                HistoryCrypto();       // 1.3: full history, scheduled texts, phone backups
+                HistoryQueries();
+                HistorySync();
+                HistoryOlderVersions();
+                HistorySearchAndJump();
+                Scheduling();
+                SchedulingOlderVersions();
+                Backups();
+                OldFilesLoad();
+                StatusPrivacy13();
+                Ui13();
+                HistoryOverThePipe();
             }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             Family.Stopping = true;

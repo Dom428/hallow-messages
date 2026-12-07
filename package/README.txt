@@ -1,4 +1,15 @@
-HALLOW MESSAGES 1.2 - your Android phone's texts and notifications on the PC, through Hallow Remote
+HALLOW MESSAGES 1.3 - your Android phone's texts and notifications on the PC, through Hallow Remote
+
+WHAT'S NEW IN 1.3
+- Full history on this PC (Settings, off until you turn it on): every text from your phone kept encrypted on this PC (a key
+  sealed for your Windows account), fetched quietly in the background and resumed after a restart. How far back: 3 months,
+  1 year or everything. Pause, how much room it takes, and Forget history (asks first).
+- Search finds anything, at once: words, "a phrase", from:Alex, from:me, has:picture, before:/after:/on: dates. A result opens
+  the conversation at that text.
+- Scheduled texts: the Schedule button under Send - your phone sends it at the time you pick, with this PC off too. The
+  Scheduled tab: Edit, Cancel (asks). A text more than a day late waits for Send now (asks).
+- Phone backups: Settings shows the backups your phone's Hallow Messages sent to this PC (through Hallow Remote 1.33).
+- Needs Hallow Remote 1.33 and Remote for Android 1.10; with older ones everything works as before.
 
 WHAT'S NEW IN 1.2
 - Call from your PC: a Call button on a conversation (one person) and on contacts, and a dial pad (Ctrl+D) with Paste and the SIM
@@ -23,7 +34,8 @@ NEEDS
 Hallow Remote 1.31 or newer on this PC, paired with Remote for Android 1.8 or newer on your phone, with
 "Messages on your PC" switched on in the phone app. Replying to a group text needs Hallow Remote 1.31.1 and
 Remote for Android 1.8.1. Calling from the PC needs Hallow Remote 1.32 and Remote for Android 1.9 with
-"Let my PC start calls" switched on in the phone app.
+"Let my PC start calls" switched on in the phone app. Full history, scheduled texts and phone backups need
+Hallow Remote 1.33 and Remote for Android 1.10.
 
 HOW TO INSTALL
 1. Right-click the zip > Properties > tick "Unblock" > OK
@@ -40,8 +52,9 @@ WHAT IT DOES
 - POP-UPS ON THE PC: one per conversation with quick reply - never while a game runs or Do Not Disturb is on.
 
 PRIVACY
-Phone -> Hallow Remote on this PC -> this window, on your own network. No server, no account. Hallow Messages never writes a text,
-a name or a number to disk; other Hallow apps only see counts. "Forget everything on this PC" (Settings) clears Hallow Remote's
+Phone -> Hallow Remote on this PC -> this window, on your own network. No server, no account. Unless you turn on Full history
+(then kept encrypted, with a key only your Windows account can open), Hallow Messages never writes a text, a name or a
+number to disk; other Hallow apps only see counts. "Forget everything on this PC" (Settings) clears Hallow Remote's
 copy too. RCS chats can't be shown - Android doesn't let other apps read them.
 
 UNINSTALL
