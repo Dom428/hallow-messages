@@ -17,7 +17,7 @@ namespace HallowMessages
         public static readonly DateTime Now = new DateTime(2026, 12, 3, 14, 20, 0);
         public bool IsInstalled = true, Running = true, Paired = true, MessagesOn = true, CanRead = true, CanSend = true, Contacts = true, NoticeAccess = true, PhoneOnline = true;
         public bool GroupSend = true;           // 1.1: Hallow Remote 1.31.1 + Remote for Android 1.8.1 (false = an older pair)
-        public string Version = "1.35";
+        public string Version = "1.36";
         // 1.2: Call from PC - the phone's capabilities (Remote for Android 1.9: dial, its "Let my PC start calls" on, end-call), its SIMs (two or
         // more, else none), and what the phone does with a dial: ok (places it: a "dial" event, calling) / refuse:<reason> / quiet (never answers)
         public bool Dial = true, DialOn = true, EndCallCap = true; public object[] Sims = new object[0]; public string DialMode = "ok";
@@ -142,6 +142,7 @@ namespace HallowMessages
             if (cmd.StartsWith("msg-") && (v == null || v < new System.Version(1, 31))) return "error unknown command";
             var r13 = Handle13(cmd, parts, v); if (r13 != null) return r13;   // 1.3: msg-history, msg-schedule*, msg-backups (Demo13.cs)
             var r14 = Handle14(cmd, parts, v); if (r14 != null) return r14;   // 1.4: msg-answer-call, msg-call-audio (Demo14.cs)
+            var r15 = Handle15(cmd, parts, v); if (r15 != null) return r15;   // 1.5: msg-send-picture, msg-contacts (Demo15.cs)
             switch (cmd)
             {
                 case "msg-status":
@@ -151,6 +152,7 @@ namespace HallowMessages
                         { "notifications", NoticeAccess ? Notices.ToArray() : new object[0] } };
                     Status13(st, v);   // 1.3 (Demo13.cs)
                     Status14(st, v);   // 1.4 (Demo14.cs)
+                    Status15(st, v);   // 1.5 (Demo15.cs)
                     if (v >= new System.Version(1, 32)) { st["dialV"] = 1; st["dial"] = Dial; st["dialOn"] = Dial && DialOn; st["endCall"] = EndCallCap; st["sims"] = Sims; }   // 1.2: as Hallow Remote 1.32 says it
                     return Ok(st);
                 }
@@ -219,7 +221,7 @@ namespace HallowMessages
                     var thread = tos.Length > 1 ? Threads.FirstOrDefault(t => ((string[])t["addresses"]).Length == tos.Length && tos.All(x => ((string[])t["addresses"]).Any(a => Sms.SameNumber(a, x))))
                         : Threads.FirstOrDefault(t => ((string[])t["addresses"]).Length == 1 && ((string[])t["addresses"]).Any(a => Sms.SameNumber(a, parts[1])));
                     var tid = thread != null ? (string)thread["id"] : "t" + (Threads.Count + 1);
-                    if (thread == null) Thread(tid, null, new[] { parts[1] }, 0);
+                    if (thread == null) Thread(tid, null, tos, 0);   // 1.5: a new group keeps its people
                     var m = new Dictionary<string, object> { { "id", "m" + (Messages.Count + 1) }, { "threadId", tid }, { "from", "me" }, { "body", body }, { "date", Ms(DateTime.Now) }, { "type", "out" }, { "status", SendMode == "later" ? "sending" : "sent" } };
                     lock (Messages) Messages.Add(m);
                     if (SendMode == "later") { Push(new Dictionary<string, object> { { "kind", "sent" }, { "jobId", job }, { "ok", true }, { "messageId", m["id"] }, { "threadId", tid } }); return Ok(new Dictionary<string, object> { { "jobId", job }, { "status", "sending" } }); }

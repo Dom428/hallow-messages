@@ -1,6 +1,24 @@
 # Hallow Messages - roadmap
 
-## 1.4 (this version)
+## 1.5 (this version)
+- Send a picture from the PC (`src/Picture15.cs`): Attach (the picture button: `IShell.PickImage`, Windows' Open dialog), a picture
+  file dropped on the compose area, or Ctrl+V / the box's own Paste menu (`IShell.PasteImage`: a clipboard image as PNG, or a copied
+  picture file - read only then, never otherwise; fenced in test mode). `Pictures.Prepare`: WIC decode, EXIF orientation 3 / 6 / 8,
+  scaled to 1600 px on the longest side, flattened on white (Bgr24), JPEG 85 -> 75 -> 65, then x0.8 steps (down to 320 px) until
+  <= 300 KB (and never over `pictureMax`, 1 MB). A chip with the thumbnail, size and Remove; the bubble shows the picture from memory
+  (`MmsPart.Bytes`, never on disk). `msg-send-picture <to[,to]> <base64 JPEG> <base64 text|-> <clientId>` (Hallow Remote 1.36, cap
+  `pictureV` + `picture`); results through the existing `sent` event, Retry resends the picture, 5 minutes before "didn't confirm"; the
+  phone's own sent MMS is matched to the pending picture (picture to picture, text to text). Older Remote / phone app, no SMS
+  permission, a group without group sending: the picture button says why, nothing is sent
+- Contacts in New message (`src/Contacts15.cs`): `msg-contacts [refresh|-] [offset] [count]` in pages of 500 (12 at most) when New
+  message opens and on Refresh; `pending` until the phone's `contacts` event; search by name (names starting with it first) or
+  digits; favourites first; a contact with several numbers asks which (kind or label); several people = chips and one group text
+  (needs `groupSend`; 20 at most; an existing group with the same people is reused); Enter adds a typed number or the one match,
+  Backspace removes the last. Without `contactsV` / `contactsList` / `contactsOn`: why, and typing a number as before. Memory only;
+  Forget everything clears it
+- status.json unchanged (no names, numbers or pictures); `--snap` adds the picture and contacts screens
+
+## 1.4
 - Answer calls on your PC (`src/Answer14.cs`, `src/HandsFree14.cs`): Answer on the incoming-call bar and notice only when Hallow
   Remote is 1.35+ (`answerV`) and the phone says `answer` + `answerOn`; `msg-answer-call <requestId> <pc|phone>`,
   `msg-call-audio <pc|phone> <requestId>`, `msg-end-call`; msg-watch `answer-call` / `call-audio` events and the call's `audio`
@@ -74,6 +92,10 @@
   --snap, tests against a fake Remote pipe
 
 ## Not verified yet
+- 1.5 with a real phone: a picture from this PC really going out as an MMS from Remote for Android 1.14 (one person and a group,
+  carriers' size limits for a ~300 KB JPEG, the sent MMS coming back as the same bubble), and a real contacts list of a few
+  thousand with photos (time to arrive, the search). Also by hand: dragging a file from Explorer, Ctrl+V of a screenshot and of a
+  copied file, the Open dialog. Tested against the fake Remote, and Remote 1.36 + the phone side by Remote for Android's cross tests
 - 1.4 with a real phone and Bluetooth: that ONESHOT_RECONNECT brings up a phone's HFP link from a normal app, that the phone then
   routes the answered call's audio to this PC (Android 12+ setCommunicationDevice to the PC's SCO device), and that the voice
   really plays through the hands-free endpoints without Phone Link running (Windows may need an app pumping audio between the
@@ -102,7 +124,6 @@
 - The corner notices and the tray by hand on a real desktop; game detection while texts arrive
 
 ## Next
-- Sending a picture (MMS) when Remote for Android can do it without being the default SMS app
 - Hallow Hub card and Hallow Setup / Updates listing
 - Marking a text read on the phone too, if Android ever allows it for non-default apps
-- Contact photos cached in memory across windows; a contacts picker for New message (when Remote offers `msg-contacts`)
+- Contact photos cached in memory across windows

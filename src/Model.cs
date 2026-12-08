@@ -25,7 +25,7 @@ namespace HallowMessages
         public bool Group { get { return Addresses.Count > 1; } }
     }
 
-    public class MmsPart { public string PartId, Mime; public long Size; public string File; public bool Loading, Failed; }
+    public class MmsPart { public string PartId, Mime; public long Size; public string File; public bool Loading, Failed; public byte[] Bytes; }   // Bytes (1.5): a picture sent from this PC, shown from memory (never written to disk)
 
     public class Message
     {
@@ -67,6 +67,7 @@ namespace HallowMessages
         public bool Dial, DialOn, EndCall; public int DialV; public List<SimChoice> Sims = new List<SimChoice>();   // 1.2: Call from PC (Hallow Remote 1.32 + Remote for Android 1.9, Calls12.cs)
         public int HistoryV, ScheduleV, BackupV, ScheduleCount; public bool History, Schedule;   // 1.3: full history, scheduled texts, phone backups (Hallow Remote 1.33 + Remote for Android 1.10)
         public int AnswerV; public bool Answer, AnswerSwitch, AnswerOn, CallAudio; public string PcName, PhoneName;   // 1.4: Answer calls on your PC (Hallow Remote 1.35 + Remote for Android 1.12, Answer14.cs)
+        public int PictureV, PictureMax, ContactsV, ContactCount; public bool Picture, ContactsList, ContactsOn;   // 1.5: a picture from this PC, your contacts in New message (Hallow Remote 1.36 + Remote for Android 1.14, Picture15.cs)
         public DateTime? LastSeen; public List<PhoneNotice> Notices;
         public List<string> Missing { get { var l = new List<string>(); if (!CanRead) l.Add("read texts"); if (!CanSend) l.Add("send texts"); if (!Contacts) l.Add("contacts"); if (!NoticeAccess) l.Add("notification access"); if (!Calls) l.Add("phone calls"); return l; } }
     }
@@ -206,6 +207,7 @@ namespace HallowMessages
             Calls(d, s);   // 1.2
             Text13(d, s);  // 1.3
             Answer14(d, s);   // 1.4
+            Picture15(d, s);   // 1.5
             var ns = J.Get(d, "notifications");
             if (ns != null) s.Notices = J.Arr(ns).Select(Notice).Where(n => n != null).ToList();
             return s;

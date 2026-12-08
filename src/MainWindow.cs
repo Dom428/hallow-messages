@@ -45,12 +45,13 @@ namespace HallowMessages
             {
                 if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0) { e.Handled = true; Send(); }
             };
-            compose.TextChanged += (s, e) => { if (composeFor != null) C.Drafts[composeFor] = compose.Text; if (counter != null) counter.Text = Sms.CounterText(compose.Text); if (ComposeNote != null && composeHint != null) { ComposeNote = null; composeHint.Text = HintText(); composeHint.Foreground = Ui.Res("Muted"); } };
+            compose.TextChanged += (s, e) => { if (composeFor != null) C.Drafts[composeFor] = compose.Text; if (counter != null) counter.Text = CounterNow(); if (ComposeNote != null && composeHint != null) { ComposeNote = null; composeHint.Text = HintText(); composeHint.Foreground = Ui.Res("Muted"); } };
             foreach (var b in new[] { compose, search, toBox }) { var bb = b; bb.TextChanged += (s, e) => UpdateHint(bb); }
             search.TextChanged += (s, e) => { if (search.Text == C.Query) return; C.Query = search.Text; searchSoon.Stop(); searchSoon.Start(); Later(); };
             search.KeyDown += (s, e) => { if (e.Key == Key.Escape) search.Text = ""; };
             toBox.TextChanged += (s, e) => { if (toBox.Text == C.NewTo) return; C.NewTo = toBox.Text; Later(); };
-            toBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; compose.Focus(); } };
+            toBox.PreviewKeyDown += (s, e) => ToKey(e);   // 1.5: Enter adds the typed number / the one matching contact; Backspace removes the last person (Contacts15.cs)
+            SetUpPictures();   // 1.5: Ctrl+V and Paste attach a picture (Picture15.cs)
             Rebuild();
             c.Changed += () => { if (!c.Inline) Dispatcher.BeginInvoke(new Action(Later)); };
             SizeChanged += (s, e) => { if (Narrow != narrowNow) Rebuild(); };
@@ -596,7 +597,7 @@ namespace HallowMessages
         }
         UIElement Picture(Message m, MmsPart p)
         {
-            var box = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 0, 2), ClipToBounds = true, MinWidth = 120 };
+            if (p.Bytes != null) { var local = LocalPicture(p); if (local != null) return local; }   // 1.5: sent from this PC (Picture15.cs)
             if (p.File != null)
             {
                 try
@@ -620,6 +621,7 @@ namespace HallowMessages
         string HintText()
         {
             if (!C.CanSend) return C.Ready ? "Sending needs the SMS permission for Remote for Android on the phone." : "Not connected to your phone right now.";
+            if (C.Attached != null) return "Enter sends the picture from your phone as a picture message (MMS) - it needs mobile data there · Shift+Enter for a new line";   // 1.5
             if (!C.NewMode && C.Open != null)
             {
                 var why = C.CantSendTo(C.Open); if (why != null) return why;
@@ -639,13 +641,14 @@ namespace HallowMessages
             if (composeFor != key)
             {
                 composeFor = null; string d; compose.Text = key != null && C.Drafts.TryGetValue(key, out d) ? d : ""; composeFor = key; ComposeNote = null;
+                C.DropAttachment();   // 1.5: a picture belongs to the conversation it was attached in
             }
             var blocked = !C.NewMode && C.CantSendTo(C.Open) != null;   // 1.1: a group without group sending on the phone
             compose.Style = Ui.St("Compose"); compose.IsEnabled = C.CanSend && !blocked; AName(compose, "Message"); compose.ToolTip = null;
             var outer = new StackPanel { Margin = new Thickness(Narrow ? 12 : 20, 6, Narrow ? 12 : 20, 12) };
             var dp = new DockPanel();
             var right = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 0, 0) };
-            counter = T(Sms.CounterText(compose.Text), 10.5, "Muted", FontWeights.Normal); counter.HorizontalAlignment = HorizontalAlignment.Center; counter.Margin = new Thickness(0, 0, 0, 4); counter.ToolTip = "Characters / texts this message takes (70 per text with emoji or other special characters)";
+            counter = T(CounterNow(), 10.5, "Muted", FontWeights.Normal); counter.HorizontalAlignment = HorizontalAlignment.Center; counter.Margin = new Thickness(0, 0, 0, 4); counter.ToolTip = "Characters / texts this message takes (70 per text with emoji or other special characters)";
             right.Children.Add(counter);
             var send = Primary("Send", C.Open != null && C.Open.Group && !C.NewMode ? "Send to everyone in the group (Enter)" : "Send (Enter)", Send); send.IsEnabled = C.CanSend && !blocked; AName(send, "Send");
             right.Children.Add(send);
@@ -655,46 +658,18 @@ namespace HallowMessages
                 right.Children.Add(sch);
             }
             DockPanel.SetDock(right, Dock.Right); dp.Children.Add(right);
+            var att = AttachButton(); DockPanel.SetDock(att, Dock.Left); dp.Children.Add(att);   // 1.5
             var g = new Grid(); g.Children.Add(compose);
-            Hint(g, compose, "Text message", 14);
+            Hint(g, compose, C.Attached != null ? "Add words (optional)" : "Text message", 14);
             dp.Children.Add(g);
+            var chip = AttachmentChip(); if (chip != null) outer.Children.Add(chip);   // 1.5: the picture to send, with Remove
             outer.Children.Add(dp);
+            AllowPictureDrops(outer);
             composeHint = WrapMuted(ComposeNote ?? HintText()); composeHint.FontSize = 11; composeHint.Margin = new Thickness(4, 6, 0, 0);
             if (ComposeNote != null || !C.CanSend || blocked) composeHint.Foreground = Amber;
             outer.Children.Add(composeHint);
             return outer;
         }
-        UIElement NewMessage()
-        {
-            var dp = new DockPanel();
-            var head = ThreadHeader("New message", "To a number, or a contact from your conversations", null, null); DockPanel.SetDock(head, Dock.Top); dp.Children.Add(head);
-            var to = new DockPanel { Margin = new Thickness(Narrow ? 12 : 20, 0, Narrow ? 12 : 20, 8) };
-            var lab = T("To", 12.5, "Muted", FontWeights.SemiBold); lab.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(lab, Dock.Left); to.Children.Add(lab);
-            toBox.Style = Ui.St("Field"); AName(toBox, "To"); if (toBox.Text != C.NewTo) toBox.Text = C.NewTo;
-            var tg = new Grid(); tg.Children.Add(toBox);
-            Hint(tg, toBox, "Name or phone number", 11);
-            to.Children.Add(tg);
-            DockPanel.SetDock(to, Dock.Top); dp.Children.Add(to);
-            var comp = ComposeArea("new:"); DockPanel.SetDock(comp, Dock.Bottom); dp.Children.Add(comp);
-            var list = new StackPanel { Margin = new Thickness(Narrow ? 8 : 16, 4, Narrow ? 8 : 16, 0) };
-            var sug = C.Suggestions(C.NewTo);
-            Conversation ex; var resolved = C.ResolveTo(C.NewTo, out ex);
-            if (C.NewTo.Trim().Length > 0 && resolved == null && sug.Count == 0) list.Children.Add(Pad(WrapMuted("Type a phone number (e.g. +1 555-0100), or the name of someone you've texted before.")));
-            else if (resolved != null && ex == null) list.Children.Add(Pad(WrapMuted("A new conversation with " + C.NewTo.Trim() + ".")));
-            foreach (var c in sug)
-            {
-                var g = new DockPanel();
-                if (c.Addresses.Count == 1) { var cb = CallButton(c, c.Title); cb.VerticalAlignment = VerticalAlignment.Center; cb.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(cb, Dock.Right); g.Children.Add(cb); }   // 1.2: call a contact
-                var av = Avatar(c.Title, c.Photo, 32); av.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(av, Dock.Left); g.Children.Add(av);
-                var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; sp.Children.Add(T(c.Title, 12.5, "Text", FontWeights.SemiBold)); sp.Children.Add(Muted(string.Join(", ", c.Addresses))); g.Children.Add(sp);
-                var cc = c; list.Children.Add(RowShell(g, false, () => C.OpenThread(cc), null));
-            }
-            if (C.NewTo.Trim().Length == 0) list.Children.Add(Pad(WrapMuted("Texts go out from your phone as SMS, with your number. Pictures can't be sent from here yet.")));
-            dp.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = list, Focusable = false });
-            if (!C.Inline) Dispatcher.BeginInvoke(new Action(() => { if (toBox.Text.Length == 0 && toBox.IsVisible) toBox.Focus(); }), DispatcherPriority.Input);
-            return dp;
-        }
-
         // ---- the states before there's anything to show, each in plain words
         public static string[] StateWords(LinkState s, string detail = null)
         {

@@ -11,6 +11,7 @@
 //   msg-mms <messageId> <partId>   a picture of an MMS -> a temp file path
 //   msg-watch [cursor]             waits for new things (texts, notifications, calls, send results) - a long poll
 //   msg-dial <number> <sim|-> <id> / msg-end-call   1.2: Call from PC (Hallow Remote 1.32, Calls12.cs) - an older Remote: "unknown command"
+//   msg-send-picture <to[,to]> <base64 JPEG> <base64 text|-> [clientId] / msg-contacts [refresh|-] [offset] [count]   1.5 (Hallow Remote 1.36, Picture15.cs, Contacts15.cs)
 // A Remote older than 1.31 answers "error unknown command" -> "Update Hallow Remote to 1.31".
 // Test mode: the pipe gets ".test" like the family's test copies (Hallow Remote's HALLOW_REMOTE_TESTDIR), or the name in
 // <test dir>\remote-pipe.txt (the tests' fake Remote) - never the real Remote.

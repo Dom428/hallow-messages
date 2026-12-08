@@ -1,6 +1,7 @@
 // Hallow Messages - your phone's texts on the PC, the Phone Link way, but through Hallow Remote: conversations with names and photos, the
 // thread with pictures, sending with a character counter and a clear "sent / failed - retry", your phone's notifications with inline
-// reply, the incoming-call notice with Decline, and (1.2, Calls12.cs) Call from PC - the phone places the call. Nothing goes to any server: Hallow Remote 1.31 on this PC holds the phone link, and
+// reply, the incoming-call notice with Decline, (1.2, Calls12.cs) Call from PC - the phone places the call, and (1.5, Picture15.cs / Contacts15.cs) pictures from
+// the PC and your phone's contacts in New message. Nothing goes to any server: Hallow Remote 1.31 on this PC holds the phone link, and
 // Hallow Messages asks it through its pipe (Remote.cs). RCS chats can't be shown - Android doesn't give other apps access to them.
 // Part of the Hallow family: a tray icon, the family pipe "HallowFamily.Messages.<user>" (counts only), status.json, theme.json
 // light / dark + accent, notices that stay quiet during games, crash reports that stay on this PC, its own updates that ask first.
@@ -25,14 +26,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.4";
+        public const string Version = "1.5";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -289,10 +290,10 @@ namespace HallowMessages
             L.Save(); Fire();
         }
         // pictures of an MMS: Remote fetches them from the phone (each up to 2 MB) and hands over a temp file
-        void LoadPictures() { foreach (var m in OpenMsgs) foreach (var p in m.Mms.Where(x => x.Mime.StartsWith("image/") && x.File == null && !x.Loading && !x.Failed)) LoadMms(m, p); }
+        void LoadPictures() { foreach (var m in OpenMsgs) foreach (var p in m.Mms.Where(x => x.Mime.StartsWith("image/") && x.File == null && x.Bytes == null && !x.Loading && !x.Failed)) LoadMms(m, p); }
         public void LoadMms(Message m, MmsPart p)
         {
-            if (m.Id == null || p.File != null || p.Loading) return;
+            if (m.Id == null || p.File != null || p.Bytes != null || p.Loading) return;
             p.Loading = true; p.Failed = false;
             Background(() => { var f = Link.MmsFile(Link.Mms(m.Id, p.PartId)); OnUi(() => { p.Loading = false; p.File = f; p.Failed = f == null; Fire(); }); }, "mms");
         }
@@ -319,10 +320,11 @@ namespace HallowMessages
             var t = (typed ?? "").Trim(); if (t.Length == 0) return new List<Conversation>();
             return Threads.Where(c => !c.Group && (c.Name != null && c.Name.IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0 || Sms.CleanNumber(t).Length >= 3 && c.Addresses.Any(a => Sms.CleanNumber(a).Contains(Sms.CleanNumber(t))))).Take(6).ToList();
         }
-        public void StartNew() { NewMode = true; Open = null; NewTo = ""; OpenMsgs = new List<Message>(); Fire(); }
+        public void StartNew() { NewMode = true; Open = null; NewTo = ""; NewPeople.Clear(); Choosing = null; OpenMsgs = new List<Message>(); Fire(); LoadContacts(false); }   // 1.5: the phone's contacts (Contacts15.cs)
         // null = on its way; else why not (shown under the box)
         public string SendText(string text)
         {
+            if (Attached != null || Preparing || AttachError != null) return SendPicture(text);   // 1.5: a picture (Picture15.cs)
             text = (text ?? "").TrimEnd();
             if (text.Trim().Length == 0) return "Type a message first.";
             if (!Ready) return "Not connected to your phone right now.";
@@ -330,10 +332,9 @@ namespace HallowMessages
             string to; string threadId = null;
             if (NewMode)
             {
-                Conversation ex; to = ResolveTo(NewTo, out ex);
-                if (to == null) return "Type a phone number, or pick a contact from your conversations.";
+                Conversation ex; var why = NewTarget(out to, out ex); if (why != null) return why;   // 1.5: the people picked (Contacts15.cs), else the typed name / number
                 if (ex != null) { OpenThread(ex); threadId = ex.Id; }
-                else { NewMode = false; Open = new Conversation { Id = null, Addresses = new List<string> { to }, Date = Now() }; OpenMsgs = new List<Message>(); }
+                else { NewMode = false; Open = new Conversation { Id = null, Addresses = to.Split(',').ToList(), Date = Now() }; OpenMsgs = new List<Message>(); }
             }
             else { Message sent; return SendTo(Open, text, out sent); }   // 1.1: the same way a pop-up's reply goes (groups: to everyone)
             var m = new Message { Out = true, Status = "sending", Body = text, Date = Now(), ThreadId = threadId, ClientId = Guid.NewGuid().ToString("N").Substring(0, 12), To = to };
@@ -374,10 +375,10 @@ namespace HallowMessages
             if (m.ThreadId == null && threadId != null)
             {
                 m.ThreadId = threadId;
-                if (Open != null && Open.Id == null && Open.Addresses.Any(a => Sms.SameNumber(a, m.To))) Open.Id = threadId;
+                if (Open != null && Open.Id == null && (Open.To == m.To || Open.Addresses.Any(a => Sms.SameNumber(a, m.To)))) Open.Id = threadId;   // 1.5: a new group (several numbers) too
             }
             var c = Threads.FirstOrDefault(x => x.Id == m.ThreadId);
-            if (c != null) { c.Snippet = m.Body; c.Date = m.Date; } else if (Ready) LoadThreads(false);
+            if (c != null) { c.Snippet = string.IsNullOrEmpty(m.Body) && IsPicture(m) ? "Picture" : m.Body; c.Date = m.Date; } else if (Ready) LoadThreads(false);
         }
         public void Retry(Message m)
         {
@@ -386,13 +387,13 @@ namespace HallowMessages
             m.Status = "sending"; m.Error = null; m.Date = Now();
             if (!Pending.Contains(m)) Pending.Add(m);
             OpenMsgs.Remove(m); OpenMsgs.Add(m); Fire();
-            DoSend(m);
+            if (IsPicture(m)) DoSendPicture(m); else DoSend(m);   // 1.5: a picture goes again as a picture
         }
         // texts the phone never confirmed turn into "failed - retry" after two minutes
         public void CheckPending()
         {
             var now = Now(); bool changed = false;
-            foreach (var m in Pending.Where(x => x.State == "sending" && now - x.Date > SendTimeout)) { m.Status = "failed"; m.Error = "The phone didn't confirm it in time."; changed = true; }
+            foreach (var m in Pending.Where(x => x.State == "sending" && now - x.Date > (IsPicture(x) ? PictureTimeout : SendTimeout))) { m.Status = "failed"; m.Error = "The phone didn't confirm it in time."; changed = true; }
             if (changed) Fire();
             CheckDial();   // 1.2: a call the phone never started
             CheckAnswer();   // 1.4: an answer the phone never confirmed
@@ -500,6 +501,7 @@ namespace HallowMessages
                 else if (kind == "answer-call" || kind == "call-audio") OnAnswerEvent(kind, e);   // 1.4: the phone's answer to Answer / Move audio
                 else if (kind == "schedule" || kind == "schedule-cancel" || kind == "schedules") OnScheduleEvent(kind, e);   // 1.3: scheduled texts
                 else if (kind == "backup") LoadBackups();   // 1.3: a phone backup arrived in Hallow Remote
+                else if (kind == "contacts") OnContactsEvent(e);   // 1.5: the phone sent its contacts (Contacts15.cs)
                 else if (kind == "status" || kind == "sync" || kind == "threads" || kind == "reload") reload = true;
             }
             Fire();
@@ -515,7 +517,7 @@ namespace HallowMessages
             // our own text coming back from the phone: the pending one gets its id instead of a second bubble
             if (m.Out)
             {
-                var mine = Pending.FirstOrDefault(p => p.Body == m.Body && (p.ThreadId == null || p.ThreadId == m.ThreadId));
+                var mine = Pending.FirstOrDefault(p => IsPicture(p) == (m.Mms.Count > 0) && (p.Body ?? "") == (m.Body ?? "") && (p.ThreadId == null || p.ThreadId == m.ThreadId));   // 1.5: a picture sent from here comes back as an MMS
                 if (mine != null) { mine.Status = m.Status ?? "sent"; Confirmed(mine, m.Id, m.ThreadId); return false; }
             }
             bool viewing = Open != null && Open.Id != null && Open.Id == m.ThreadId;
@@ -583,7 +585,7 @@ namespace HallowMessages
                 {
                     if (!r.Ok) { Say(r.NoAnswer ? "Hallow Remote isn't running, so its copy couldn't be cleared - nothing was forgotten." : r.Unknown ? "Update Hallow Remote to 1.31 to forget its copy." : "Hallow Remote said: " + Fmt.OneLine(r.Text, 120)); return; }
                     if (History != null) History.Forget(); HitsFromHistory = false; JumpId = null; JumpOlderOnly = false;   // 1.3
-                    L.Clear(); Threads = new List<Conversation>(); ThreadsLoaded = false; Open = null; OpenMsgs = new List<Message>(); Pending.Clear(); Notices.Clear(); Hits = null; Query = ""; Drafts.Clear(); Call = null; DialNumber = "";
+                    L.Clear(); Threads = new List<Conversation>(); ThreadsLoaded = false; Open = null; OpenMsgs = new List<Message>(); Pending.Clear(); Notices.Clear(); Hits = null; Query = ""; Drafts.Clear(); Call = null; DialNumber = ""; Contacts = null; ContactsAt = null; NewPeople.Clear(); DropAttachment();
                     Say("Forgotten: this PC no longer holds your texts.");
                 });
             }, "forget");

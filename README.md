@@ -4,7 +4,7 @@ Your Android phone's texts and notifications on your Windows PC - the Phone Link
 network, with nothing going to any server. Conversations with names and photos, the thread with pictures, sending with a character
 counter and a clear "sent / failed - retry", your phone's notifications with inline reply, a notice with **Decline** when a
 call comes in - and **Answer**, to talk through this PC's speakers and microphone - and **Call** - your phone places a call for
-you, the way Phone Link does.
+you, the way Phone Link does. Pictures go from the PC too, and New message lists your phone's contacts.
 
 It's part of the Hallow family: a window with a tray icon, light and dark looks with the Hallow accent, the family pipe,
 `status.json` (counts only), crash reports that stay on this PC, and its own updates from GitHub that ask first.
@@ -14,7 +14,23 @@ switched on in the phone app. Replying to a **group** text needs Hallow Remote 1
 from the PC needs Hallow Remote 1.32 and Remote for Android 1.9, with *Let my PC start calls* switched on in the phone app.
 **Full history**, **scheduled texts** and **phone backups** need Hallow Remote 1.33 and Remote for Android 1.10. **Answering calls on
 this PC** needs Hallow Remote 1.35 and Remote for Android 1.12 (with *Answer calls on my PC* switched on), and the phone paired
-with this PC over Bluetooth.
+with this PC over Bluetooth. **Sending a picture** and **your contacts in New message** need Hallow Remote 1.36 and Remote for Android 1.14.
+
+## What's new in 1.5
+
+- **Send a picture from your PC** - in any conversation, one person or a group: the **picture button** next to the box (Windows'
+  Open dialog), **drag** a picture file onto the box, or **paste** one with **Ctrl+V** or the box's right-click **Paste** (the
+  clipboard is only looked at when you press one of those). A chip above the box shows it small with its size and **Remove**;
+  words are optional. Before it goes, this PC makes it small: turned upright, see-through parts on white, a JPEG with its longest
+  side 1600 pixels at most, and smaller steps until it's under about 300 KB. Your phone sends it as one picture message (MMS, it
+  needs mobile data there); the bubble shows the picture at once, then *Sending...*, *Sent*, or *Not sent - <why>* with **Retry**
+  (a picture waits up to 5 minutes for the phone).
+- **Your contacts in New message** - New message lists your phone's contacts (favourites first) with their photos: type to search
+  by name or number, pick one (a contact with several numbers asks which - Mobile, Home, Work...), or pick **several people for one
+  group text** (Backspace removes the last). Typing a number still works; Enter adds it. **Refresh** asks the phone again. The list
+  is kept in memory only - in Hallow Remote and here - and never saved on this PC.
+- Needs Hallow Remote 1.36 and Remote for Android 1.14 (and the phone's *Contacts* permission for the list). With older ones the
+  picture button says what to update, New message says why there's no list, and everything else works as before.
 
 ## What's new in 1.4
 
@@ -101,8 +117,9 @@ with this PC over Bluetooth.
   image**, **Retry**. Older texts: **Load older messages** at the top.
 - **Sending** - the box at the bottom: **Enter** sends, **Shift+Enter** starts a new line. The counter shows characters out of 160
   (70 when the text has an emoji or another character outside the SMS alphabet), and once it's longer, how many texts it takes and
-  what's left in the last one. Texts go out from your phone, as SMS, with your number. **New message** (Ctrl+N) sends to a number or
-  to someone you've texted before (type their name - suggestions show as you type). A text the phone doesn't confirm within two
+  what's left in the last one. Texts go out from your phone, as SMS, with your number. **Pictures** (1.5): the picture button, drag
+  and drop or Ctrl+V - sent as MMS, made small here first. **New message** (Ctrl+N) sends to a number, to one of your phone's
+  contacts (1.5; search by name or number, several people = one group text), or to someone you've texted before. A text the phone doesn't confirm within two
   minutes turns into *Not sent* with Retry. Each conversation keeps its own half-typed draft.
 - **Notifications** - your phone's notifications as they arrive: the app, the title, the text, when. **Reply** right there when the
   app allows it (a chat app's reply box), **Dismiss** (gone on the phone too), **Clear all** (asks first).
@@ -132,6 +149,8 @@ with this PC over Bluetooth.
   everything*) deletes the file and the key.
 - Other Hallow apps (and `status.json`) only see counts: conversations, unread, notifications, sending, failed, a call ringing,
   scheduled texts, how many texts the history holds.
+- A picture you send (1.5) is made small in memory and handed to Hallow Remote - never written to disk here. Your phone's
+  contacts (1.5) are held in memory only, by Hallow Remote and by this window, and cleared by *Forget everything*.
 - **RCS chats can't be shown** - Android doesn't give other apps access to them. SMS and MMS only.
 
 ## How it talks to Hallow Remote
@@ -145,7 +164,10 @@ One line per connection on Hallow Remote's family pipe (`HallowFamily.Remote.<us
 answer) - the number is cleaned and checked here first (`src/Calls12.cs`, the same rules as Remote and the phone). 1.3 adds `msg-history <cursor|-> <limit> <sinceMs> <waitS>`,
 `msg-schedule <to> <atMs> <base64 body> <clientId|-> [scheduleId]`, `msg-schedule-cancel <id>`, `msg-schedules [refresh]` and
 `msg-backups` (Hallow Remote 1.33; `msg-status` says `historyV` / `history` / `scheduleV` / `schedule` / `scheduleCount` / `backupV`,
-and `msg-watch` brings `schedule` / `schedule-cancel` / `schedules` / `backup` events). The JSON is read leniently (see `src/Model.cs`), so names Remote adds later don't break
+and `msg-watch` brings `schedule` / `schedule-cancel` / `schedules` / `backup` events). 1.5 adds `msg-send-picture <to[,to]> <base64 JPEG> <base64 text|-> [clientId]`
+(the answer comes as a `sent` event, like a text's) and `msg-contacts [refresh|-] [offset] [count]` (pages of contacts; a `contacts`
+event when the phone has sent them) - Hallow Remote 1.36; `msg-status` says `pictureV` / `picture` / `pictureMax` / `contactsV` /
+`contactsList` / `contactsOn`. The JSON is read leniently (see `src/Model.cs`), so names Remote adds later don't break
 anything.
 
 ## The family pipe and `--cmd`

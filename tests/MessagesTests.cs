@@ -136,7 +136,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.4.0.0" && FileVersion() == "1.4.0.0" && Program.Version == "1.4", "version 1.4 / FileVersion 1.4.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.5.0.0" && FileVersion() == "1.5.0.0" && Program.Version == "1.5", "version 1.5 / FileVersion 1.5.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();
@@ -192,6 +192,16 @@ namespace HallowMessages.Tests
                 Settings14Load();
                 AnswerSafety();
                 AnswerUi();
+                PictureProtocol();      // 1.5: a picture from this PC, your contacts in New message
+                PicturePrepare();
+                PictureFlows();
+                PictureRefusals();
+                PictureClipboard();
+                ContactsFlows();
+                ContactsRefusals();
+                NewGroupText();
+                Privacy15();
+                Ui15();
             }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             Family.Stopping = true;
@@ -249,7 +259,7 @@ namespace HallowMessages.Tests
             Ok(Updater.Api.StartsWith("http://127.0.0.1") && !Net.Permitted("https://api.github.com/repos") && Net.Permitted("http://127.0.0.1:5/x"), "test mode: the network is only this PC");
             var code = Code();
             Ok(code.Length > 0 && !code.Contains("MessageBox.Show"), "the app's dialogs are its own - never MessageBox");
-            Ok(code.Length > 0 && Regex.Matches(code, @"Clipboard\.").Count == 3 && Regex.Matches(Code("Shell.cs"), @"Clipboard\.").Count == 3, "the clipboard is only touched in RealShell (Copy, and 1.2's Paste of a number), fenced in test mode");
+            Ok(code.Length > 0 && Regex.Matches(code, @"Clipboard\.").Count == 7 && Regex.Matches(Code("Shell.cs"), @"Clipboard\.").Count == 7, "the clipboard is only touched in RealShell (Copy, 1.2's Paste of a number, 1.5's Paste of a picture), fenced in test mode");
         }
         static void SmsRules()
         {

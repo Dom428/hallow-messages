@@ -1,4 +1,13 @@
-HALLOW MESSAGES 1.4 - your Android phone's texts and notifications on the PC, through Hallow Remote
+HALLOW MESSAGES 1.5 - your Android phone's texts and notifications on the PC, through Hallow Remote
+
+WHAT'S NEW IN 1.5
+- Send a picture from your PC, to one person or a group: the picture button next to the box, drag a picture onto it, or paste
+  one with Ctrl+V. It's made small here first (about 300 KB) and your phone sends it as a picture message (needs mobile data).
+  Sent / Not sent with Retry, like a text.
+- Your phone's contacts in New message: search by name or number, pick a number when someone has several, pick several people
+  for one group text. Kept in memory only, never saved on this PC.
+- Needs Hallow Remote 1.36 and Remote for Android 1.14 (and the phone's Contacts permission for the list). With older ones the
+  picture button says what to update and you type numbers as before.
 
 WHAT'S NEW IN 1.4
 - Answer calls on your PC: an incoming call shows Answer next to Decline. It connects this PC to your phone's Bluetooth
