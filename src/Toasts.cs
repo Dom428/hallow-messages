@@ -143,15 +143,18 @@ namespace HallowMessages
             row.Children.Add(new TextBlock { Text = p.PictureFailed ? "Picture - open to see it" : "Getting the picture...", FontSize = 11, Foreground = Ui.Res("Muted"), VerticalAlignment = VerticalAlignment.Center });
             ph.Child = row; return ph;
         }
-        public static Border CallCard(string who, Action decline, Action openApp, Action close)
+        public static Border CallCard(string who, Action decline, Action openApp, Action close) { return CallCard(who, null, decline, openApp, close); }
+        // 1.4: answer (null = it can't be answered here) - it rings on the phone as well
+        public static Border CallCard(string who, Action answer, Action decline, Action openApp, Action close)
         {
             var sp = new StackPanel();
             sp.Children.Add(Head("mobile-screen", Accent.Brush, "Incoming call on your phone", close));
             sp.Children.Add(new TextBlock { Text = who, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Ui.Res("Text"), TextTrimming = TextTrimming.CharacterEllipsis });
-            sp.Children.Add(new TextBlock { Text = "Answer on the phone, or decline it here.", FontSize = 11.5, Foreground = Ui.Res("Muted"), Margin = new Thickness(0, 2, 0, 10), TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = answer != null ? "Answer here to talk through this PC - it rings on your phone too." : "Answer on the phone, or decline it here.", FontSize = 11.5, Foreground = Ui.Res("Muted"), Margin = new Thickness(0, 2, 0, 10), TextWrapping = TextWrapping.Wrap });
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var o = Ui.Ghost("Open Hallow Messages", null, openApp); o.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(o);
             row.Children.Add(DeclineButton(decline));
+            if (answer != null) { var a = DialPad.GreenButton("Answer", "Answers on your phone and talks through this PC", answer); a.Padding = new Thickness(14, 6, 14, 6); a.Margin = new Thickness(8, 0, 0, 0); row.Children.Add(a); }
             sp.Children.Add(row);
             return Card(sp);
         }
@@ -252,7 +255,7 @@ namespace HallowMessages
             if (Snap.On) return;
             CloseCall();
             Window w = null;
-            w = Host(CallCard(who, () => c.DeclineCall(), () => { CloseCall(); c.OpenPage("messages"); }, CloseCall));
+            w = Host(CallCard(who, c.CanAnswer ? (Action)(() => c.AnswerCall()) : null, () => c.DeclineCall(), () => { CloseCall(); c.OpenPage("messages"); }, CloseCall));
             call = w; w.Show(); Place();
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
             t.Tick += (s, e) => { t.Stop(); if (call == w) CloseCall(); };

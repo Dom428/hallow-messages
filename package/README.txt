@@ -1,4 +1,13 @@
-HALLOW MESSAGES 1.3 - your Android phone's texts and notifications on the PC, through Hallow Remote
+HALLOW MESSAGES 1.4 - your Android phone's texts and notifications on the PC, through Hallow Remote
+
+WHAT'S NEW IN 1.4
+- Answer calls on your PC: an incoming call shows Answer next to Decline. It connects this PC to your phone's Bluetooth
+  hands-free link and asks the phone to answer - you talk through this PC's speakers and microphone. While it goes: a timer,
+  Mute, the speaker and microphone in use, Move audio to phone / to PC, End call. Everything this PC changed goes back afterwards.
+- Only when you press Answer; the call keeps ringing on your phone too (emergency callbacks can always be answered there).
+- Settings > Calls on this PC checks each step and fixes what it can (Bluetooth settings, Sound settings, Connect now).
+- Needs Hallow Remote 1.35 and Remote for Android 1.12 with "Answer calls on my PC" on, and the phone paired with this PC over
+  Bluetooth (on the phone, allow Phone calls for this PC). With older ones everything works as before, without Answer.
 
 WHAT'S NEW IN 1.3
 - Full history on this PC (Settings, off until you turn it on): every text from your phone kept encrypted on this PC (a key
@@ -35,7 +44,8 @@ Hallow Remote 1.31 or newer on this PC, paired with Remote for Android 1.8 or ne
 "Messages on your PC" switched on in the phone app. Replying to a group text needs Hallow Remote 1.31.1 and
 Remote for Android 1.8.1. Calling from the PC needs Hallow Remote 1.32 and Remote for Android 1.9 with
 "Let my PC start calls" switched on in the phone app. Full history, scheduled texts and phone backups need
-Hallow Remote 1.33 and Remote for Android 1.10.
+Hallow Remote 1.33 and Remote for Android 1.10. Answering calls on this PC needs Hallow Remote 1.35 and
+Remote for Android 1.12, and the phone paired with this PC over Bluetooth.
 
 HOW TO INSTALL
 1. Right-click the zip > Properties > tick "Unblock" > OK

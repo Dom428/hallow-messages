@@ -25,14 +25,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.3";
+        public const string Version = "1.4";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -67,7 +67,7 @@ namespace HallowMessages
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; LoadTheme(app);
             app.DispatcherUnhandledException += (s, e) => { Crash.Write(e.Exception, "window"); e.Handled = true; Environment.Exit(1); };
             // test mode: the same real parts; Remote is then a test-only pipe, links / pictures / the clipboard are never touched
-            var c = new Controller(new World { Remote = new PipeRemote(), Games = new RealGames(), Quiet = new RealQuiet(), Net = new RealNet(), Shell = new RealShell() }, startS, LocalState.Load(), false, false);
+            var c = new Controller(new World { Remote = new PipeRemote(), Games = new RealGames(), Quiet = new RealQuiet(), Net = new RealNet(), Shell = new RealShell(), Audio = Paths.TestMode ? (IAudio)new FakeAudio() : new WinAudio() }, startS, LocalState.Load(), false, false);
             c.Start(!tray);
             app.Run();
             GC.KeepAlive(mutex);
@@ -108,7 +108,7 @@ namespace HallowMessages
     }
 
     // everything outside the app, swappable: the real ones, the made-up phone for --snap (Demo.cs), the tests' stand-ins
-    public class World { public IRemote Remote; public IGameCheck Games; public IQuietCheck Quiet; public INet Net; public IShell Shell; }   // Quiet: Do Not Disturb / Focus Assist (1.1)
+    public class World { public IRemote Remote; public IGameCheck Games; public IQuietCheck Quiet; public INet Net; public IShell Shell; public IAudio Audio; }   // Audio: 1.4, Windows' audio devices (HandsFree14.cs)   // Quiet: Do Not Disturb / Focus Assist (1.1)
 
     public partial class Controller
     {
@@ -395,6 +395,7 @@ namespace HallowMessages
             foreach (var m in Pending.Where(x => x.State == "sending" && now - x.Date > SendTimeout)) { m.Status = "failed"; m.Error = "The phone didn't confirm it in time."; changed = true; }
             if (changed) Fire();
             CheckDial();   // 1.2: a call the phone never started
+            CheckAnswer();   // 1.4: an answer the phone never confirmed
         }
 
         // ================================================================ search (the list filters at once; Remote searches every text)
@@ -495,7 +496,8 @@ namespace HallowMessages
                 }
                 else if (kind == "notification-removed") { var k = J.Str(e, "key", "id"); Notices.RemoveAll(x => x.Key == k); }
                 else if (kind == "call") OnCall(Parse.Call(J.Obj(J.Get(e, "call")) ?? e));
-                else if (kind == "dial" || kind == "end-call") OnDialEvent(kind, e);   // 1.2: the phone's answer to Call from PC
+                else if (kind == "dial" || kind == "end-call") { OnDialEvent(kind, e); if (kind == "end-call") OnInCallEnd(e); }   // 1.2: the phone's answer to Call from PC (1.4: and End call on a call answered here)
+                else if (kind == "answer-call" || kind == "call-audio") OnAnswerEvent(kind, e);   // 1.4: the phone's answer to Answer / Move audio
                 else if (kind == "schedule" || kind == "schedule-cancel" || kind == "schedules") OnScheduleEvent(kind, e);   // 1.3: scheduled texts
                 else if (kind == "backup") LoadBackups();   // 1.3: a phone backup arrived in Hallow Remote
                 else if (kind == "status" || kind == "sync" || kind == "threads" || kind == "reload") reload = true;
@@ -543,6 +545,7 @@ namespace HallowMessages
         {
             if (c == null) return;
             OnDialCallState(c);   // 1.2: a call started from here ends when the phone hangs up
+            OnAnswerCallState(c);   // 1.4: a call answered here goes on / ends
             if (c.State == "ringing" || c.State == "incoming")
             {
                 if (string.IsNullOrWhiteSpace(c.Name)) { var t = Threads.FirstOrDefault(x => !x.Group && x.Addresses.Any(a => Sms.SameNumber(a, c.Number))); if (t != null) c.Name = t.Name; }
@@ -647,7 +650,7 @@ namespace HallowMessages
                 { "app", "Messages" }, { "version", Program.Version }, { "updated", Family.Time(DateTime.Now) }, { "running", !exiting },
                 { "link", State.ToString().ToLowerInvariant() }, { "remoteInstalled", State != LinkState.NotInstalled }, { "paired", Status.Paired && State != LinkState.NotPaired },
                 { "conversations", Threads.Count }, { "unread", UnreadTotal }, { "notifications", Notices.Count }, { "scheduled", ScheduledOpen }, { "historyOn", S.HistoryOn }, { "historyTexts", History != null ? History.Count : 0 }, { "sending", Sending }, { "failed", Failed },
-                { "callRinging", Call != null }, { "callingFromPc", CallingNow },{ "notificationsOn", S.Notifications }, { "gameRunning", GameNow }, { "quietNow", QuietNow }, { "popups", Popups.Count }, { "trayMode", TrayIcon != null },
+                { "callRinging", Call != null }, { "callingFromPc", CallingNow }, { "callOnPc", InCallNow }, { "callSoundOnPc", InCallNow && InCall.Audio == "pc" },{ "notificationsOn", S.Notifications }, { "gameRunning", GameNow }, { "quietNow", QuietNow }, { "popups", Popups.Count }, { "trayMode", TrayIcon != null },
                 { "look", Look.IsLight ? "light" : "dark" }, { "lastCrash", Crash.Last().HasValue ? Family.Time(Crash.Last().Value) : null } });
         }
         public void WriteStatus(bool force)
@@ -661,6 +664,7 @@ namespace HallowMessages
         {
             if (exiting) return; exiting = true;
             try { Family.WriteStatus(StatusJson()); } catch { }
+            try { if (InCall != null && InCall.Session != null) InCall.Session.Restore(Audio); } catch { }   // 1.4: the audio devices back as they were
             Family.Stopping = true;
             Toasts.CloseAll();
             if (TrayIcon != null) TrayIcon.Dispose();

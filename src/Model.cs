@@ -55,7 +55,7 @@ namespace HallowMessages
         public string Draft; public bool Sending; public string Error;   // the inline reply box
     }
 
-    public class CallInfo { public string Number, Name, State; public DateTime Time; public string Who { get { return !string.IsNullOrWhiteSpace(Name) ? Name : Fmt.Number(Number) ?? "Unknown caller"; } } }
+    public class CallInfo { public string Number, Name, State, Audio; public DateTime Time; public string Who { get { return !string.IsNullOrWhiteSpace(Name) ? Name : Fmt.Number(Number) ?? "Unknown caller"; } } }
 
     public enum LinkState { Checking, NotInstalled, NotRunning, TooOld, NotPaired, MessagesOff, NoSmsPermission, Ready }
 
@@ -66,6 +66,7 @@ namespace HallowMessages
         public bool GroupSend;   // 1.1: a reply to a group goes to everyone (Hallow Remote 1.31.1 + Remote for Android 1.8.1)
         public bool Dial, DialOn, EndCall; public int DialV; public List<SimChoice> Sims = new List<SimChoice>();   // 1.2: Call from PC (Hallow Remote 1.32 + Remote for Android 1.9, Calls12.cs)
         public int HistoryV, ScheduleV, BackupV, ScheduleCount; public bool History, Schedule;   // 1.3: full history, scheduled texts, phone backups (Hallow Remote 1.33 + Remote for Android 1.10)
+        public int AnswerV; public bool Answer, AnswerSwitch, AnswerOn, CallAudio; public string PcName, PhoneName;   // 1.4: Answer calls on your PC (Hallow Remote 1.35 + Remote for Android 1.12, Answer14.cs)
         public DateTime? LastSeen; public List<PhoneNotice> Notices;
         public List<string> Missing { get { var l = new List<string>(); if (!CanRead) l.Add("read texts"); if (!CanSend) l.Add("send texts"); if (!Contacts) l.Add("contacts"); if (!NoticeAccess) l.Add("notification access"); if (!Calls) l.Add("phone calls"); return l; } }
     }
@@ -204,13 +205,14 @@ namespace HallowMessages
             }
             Calls(d, s);   // 1.2
             Text13(d, s);  // 1.3
+            Answer14(d, s);   // 1.4
             var ns = J.Get(d, "notifications");
             if (ns != null) s.Notices = J.Arr(ns).Select(Notice).Where(n => n != null).ToList();
             return s;
         }
         public static CallInfo Call(Dictionary<string, object> d)
         {
-            return new CallInfo { Number = J.Str(d, "number", "from", "address"), Name = J.Str(d, "name", "contact"), State = (J.Str(d, "state", "status") ?? "ringing").ToLowerInvariant(), Time = J.Time(d, "time", "date") ?? DateTime.Now };
+            return new CallInfo { Number = J.Str(d, "number", "from", "address"), Name = J.Str(d, "name", "contact"), State = (J.Str(d, "state", "status") ?? "ringing").ToLowerInvariant(), Audio = (J.Str(d, "audio") ?? "").ToLowerInvariant(), Time = J.Time(d, "time", "date") ?? DateTime.Now };
         }
     }
 

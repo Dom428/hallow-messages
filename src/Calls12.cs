@@ -344,6 +344,7 @@ namespace HallowMessages
             cache["phone-end"] = end;
             Labels["Call"] = "phone"; Labels["Call again"] = "phone"; Labels["End call"] = "phone-end"; Labels["Paste"] = "paste"; Labels["Delete"] = "delete-left"; Labels["Dial pad"] = "dialpad";
             Add13();   // 1.3 (Schedule13.cs)
+            Add14();   // 1.4 (Answer14.cs)
         }
     }
 

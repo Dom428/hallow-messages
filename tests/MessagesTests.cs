@@ -136,7 +136,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.3.0.0" && FileVersion() == "1.3.0.0" && Program.Version == "1.3", "version 1.3 / FileVersion 1.3.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.4.0.0" && FileVersion() == "1.4.0.0" && Program.Version == "1.4", "version 1.4 / FileVersion 1.4.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();
@@ -182,6 +182,16 @@ namespace HallowMessages.Tests
                 StatusPrivacy13();
                 Ui13();
                 HistoryOverThePipe();
+                AnswerProtocol();       // 1.4: Answer calls on your PC
+                AnswerNeverByItself();
+                AnswerFlows();
+                AnswerRefusals();
+                HandsFreeRules();
+                AnswerWithoutBluetooth();
+                AnswerSetup();
+                Settings14Load();
+                AnswerSafety();
+                AnswerUi();
             }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             Family.Stopping = true;

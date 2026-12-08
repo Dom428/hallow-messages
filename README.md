@@ -3,7 +3,8 @@
 Your Android phone's texts and notifications on your Windows PC - the Phone Link idea, but through **Hallow Remote**, on your own
 network, with nothing going to any server. Conversations with names and photos, the thread with pictures, sending with a character
 counter and a clear "sent / failed - retry", your phone's notifications with inline reply, a notice with **Decline** when a
-call comes in, and **Call** - your phone places a call for you, the way Phone Link does.
+call comes in - and **Answer**, to talk through this PC's speakers and microphone - and **Call** - your phone places a call for
+you, the way Phone Link does.
 
 It's part of the Hallow family: a window with a tray icon, light and dark looks with the Hallow accent, the family pipe,
 `status.json` (counts only), crash reports that stay on this PC, and its own updates from GitHub that ask first.
@@ -11,7 +12,25 @@ It's part of the Hallow family: a window with a tray icon, light and dark looks 
 **Needs:** Hallow Remote 1.31 or newer on this PC, paired with Remote for Android 1.8 or newer, with *Messages on your PC*
 switched on in the phone app. Replying to a **group** text needs Hallow Remote 1.31.1 and Remote for Android 1.8.1. **Calling**
 from the PC needs Hallow Remote 1.32 and Remote for Android 1.9, with *Let my PC start calls* switched on in the phone app.
-**Full history**, **scheduled texts** and **phone backups** need Hallow Remote 1.33 and Remote for Android 1.10.
+**Full history**, **scheduled texts** and **phone backups** need Hallow Remote 1.33 and Remote for Android 1.10. **Answering calls on
+this PC** needs Hallow Remote 1.35 and Remote for Android 1.12 (with *Answer calls on my PC* switched on), and the phone paired
+with this PC over Bluetooth.
+
+## What's new in 1.4
+
+- **Answer calls on your PC** - an incoming call's bar and corner notice get **Answer** (next to Decline). Pressing it connects
+  this PC to your phone's Bluetooth hands-free link (as a headset would be), asks your phone to answer (Hallow Remote 1.35 passes
+  it on; Remote for Android 1.12 answers), and you talk through this PC. While the call goes on: who, a **timer**, the speaker
+  and microphone in use, **Mute** (this PC's microphone), **Move audio to phone** / **to PC**, and **End call**. When it ends,
+  everything this PC changed (the communications device, the mute, a Bluetooth link it connected) goes back.
+- **Only when you press Answer** - nothing is ever answered or routed by itself, and the call keeps ringing on the phone too (an
+  emergency callback can always be answered there). If the phone doesn't answer within 30 seconds, it says so and puts things back.
+- **Settings > Calls on this PC** checks each step - Hallow Remote 1.35, Remote for Android 1.12, its *Answer calls on my PC*
+  switch and permission, the phone paired with this PC over Bluetooth, its hands-free audio here - and fixes what it can:
+  **Open Bluetooth settings**, **Open Sound settings**, **Connect now**, and which device is your phone when several are paired.
+- No Bluetooth link to the phone? Answer still works with the sound on the phone, and says how to set it up: *Bluetooth settings
+  > pair your phone (allow Phone calls for this PC on the phone) > Sound settings > "<phone> Hands-Free"*.
+- With an older Hallow Remote or phone app, there's no Answer (Settings says which to update); everything else works as before.
 
 ## What's new in 1.3
 

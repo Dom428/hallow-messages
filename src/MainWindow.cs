@@ -103,7 +103,8 @@ namespace HallowMessages
             var top = Nav(); DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
             var bar = StatusBar(); DockPanel.SetDock(bar, Dock.Bottom); root.Children.Add(bar);
             if (!string.IsNullOrEmpty(C.Message)) { var m = MessageBar(C.Message, () => C.Say(null)); DockPanel.SetDock(m, Dock.Top); root.Children.Add(m); }
-            if (C.Call != null) { var cb = CallBar(); DockPanel.SetDock(cb, Dock.Top); root.Children.Add(cb); }
+            if (C.InCall != null) { var ib = InCallBar(); DockPanel.SetDock(ib, Dock.Top); root.Children.Add(ib); }   // 1.4: a call answered here (Answer14.cs)
+            else if (C.Call != null) { var cb = CallBar14(); DockPanel.SetDock(cb, Dock.Top); root.Children.Add(cb); }
             if (C.CallingNow) { var ob = CallingBar(); DockPanel.SetDock(ob, Dock.Top); root.Children.Add(ob); }   // 1.2: a call from here
             UIElement body;
             switch (Page)
@@ -820,6 +821,7 @@ namespace HallowMessages
             tl.Children.Add(look);
             sp.Children.Add(Card(tl));
             sp.Children.Add(Card(CallsCard()));   // 1.2
+            sp.Children.Add(Card(AnswerCard()));   // 1.4 (Answer14.cs)
             sp.Children.Add(Card(HistoryCard()));   // 1.3 (History13.cs)
             sp.Children.Add(Card(BackupsCard()));   // 1.3 (Schedule13.cs)
             var pr = new StackPanel(); pr.Children.Add(Ui.Label("Privacy"));
@@ -829,7 +831,7 @@ namespace HallowMessages
             fg.Foreground = Red; fg.HorizontalAlignment = HorizontalAlignment.Left; fg.Margin = new Thickness(-10, 10, 0, 0); pr.Children.Add(fg);
             sp.Children.Add(Card(pr));
             var ab = new StackPanel(); ab.Children.Add(Ui.Label("About"));
-            ab.Children.Add(Wrap("Hallow Messages " + Program.Version + " - your Android phone's texts and notifications on this PC, through Hallow Remote. Needs Hallow Remote 1.31 or newer and Remote for Android 1.8 with Messages on your PC switched on (calling from the PC: Hallow Remote 1.32 and Remote for Android 1.9; full history, scheduled texts and phone backups: Hallow Remote 1.33 and Remote for Android 1.10).", "Text"));
+            ab.Children.Add(Wrap("Hallow Messages " + Program.Version + " - your Android phone's texts and notifications on this PC, through Hallow Remote. Needs Hallow Remote 1.31 or newer and Remote for Android 1.8 with Messages on your PC switched on (calling from the PC: Hallow Remote 1.32 and Remote for Android 1.9; full history, scheduled texts and phone backups: Hallow Remote 1.33 and Remote for Android 1.10; answering calls on this PC: Hallow Remote 1.35 and Remote for Android 1.12).", "Text"));
             var arow = new WrapPanel { Margin = new Thickness(-10, 10, 0, 0) };
             if (C.HasUpdate) { var ib = Ui.Btn("Install the update", null, () => C.InstallUpdate(this)); ib.Margin = new Thickness(10, 0, 8, 0); arow.Children.Add(ib); }
             else { var cb = Ui.Ghost("Check for updates", null, () => C.CheckForUpdate(true)); cb.Margin = new Thickness(0, 0, 8, 0); arow.Children.Add(cb); }

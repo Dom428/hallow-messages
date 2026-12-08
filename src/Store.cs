@@ -32,6 +32,7 @@ namespace HallowMessages
         public string LastUpdateCheck, LastCrashShown;
         public bool HistoryOn;                  // 1.3: full history on this PC, encrypted (History13.cs) - off until you turn it on
         public string HistoryRange = "1y";     // 1.3: how far back: 3m, 1y or all
+        public string HandsFreeDevice;          // 1.4: which Bluetooth hands-free device is the phone, when several are paired (null = the one named like it)
         public bool HistoryPaused;              // 1.3: the background fetch waits
 
         public static bool Frozen;   // --snap: nothing is written
@@ -47,6 +48,7 @@ namespace HallowMessages
             if (s == null) s = new MessagesSettings();
             s.Look = HallowMessages.Look.Normalize(s.Look);
             if (s.HistoryRange != "3m" && s.HistoryRange != "1y" && s.HistoryRange != "all") s.HistoryRange = "1y";
+            if (s.HandsFreeDevice != null && (s.HandsFreeDevice.Trim().Length == 0 || s.HandsFreeDevice.Length > 80)) s.HandsFreeDevice = null;   // 1.4
             return s;
         }
         public void Save()

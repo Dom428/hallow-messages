@@ -1,6 +1,24 @@
 # Hallow Messages - roadmap
 
-## 1.3 (this version)
+## 1.4 (this version)
+- Answer calls on your PC (`src/Answer14.cs`, `src/HandsFree14.cs`): Answer on the incoming-call bar and notice only when Hallow
+  Remote is 1.35+ (`answerV`) and the phone says `answer` + `answerOn`; `msg-answer-call <requestId> <pc|phone>`,
+  `msg-call-audio <pc|phone> <requestId>`, `msg-end-call`; msg-watch `answer-call` / `call-audio` events and the call's `audio`
+- This PC's side of the Bluetooth Hands-Free Profile, Windows APIs only: the phone's hands-free endpoints found through Core Audio
+  (MMDevice; KS filter id with BTHHFENUM, or "Hands-Free" in the name; the one named like Remote's `phone.name`, the only one, or
+  the one picked in Settings), connected with `KSPROPSETID_BtAudio` / `KSPROPERTY_ONESHOT_RECONNECT` through IKsControl on the
+  endpoint's KS filter (what Sound settings' Connect does) and disconnected afterwards with `ONESHOT_DISCONNECT` when this app
+  connected it; made the default *communications* render + capture device for the call (IPolicyConfig) and put back after;
+  Mute = IAudioEndpointVolume on the default microphone, undone at the end. Windows.ApplicationModel.Calls.PhoneLineTransportDevice
+  is not used (restricted capability; DeniedBySystem for apps other than Phone Link on Windows 11)
+- Answer connects first (up to 8 s), then asks the phone with `pc`; if this PC has no usable link it answers with `phone` and shows
+  the guide. 30 s without an answer from the phone = not connected (put back). Stop while answering never sends End call
+- Settings > Calls on this PC: six steps (Remote 1.35, phone app 1.12, its switch, its permission, paired, hands-free audio) with
+  Open Bluetooth settings / Open Sound settings (ms-settings: pages), Connect now, Check again, and a device choice
+  (`HandsFreeDevice` in settings.json - 1.3's settings load unchanged)
+- status.json adds `callOnPc` / `callSoundOnPc` (no names, numbers or devices)
+
+## 1.3
 - Full history on this PC (`src/History13.cs`): off by default; `msg-history <cursor|-> <limit> <sinceMs> <waitS>` (Hallow Remote 1.33
   -> Remote for Android 1.10's `fetch-history` job), pages of 200 newest first, 2 s apart at least, back-off 10 s .. 10 min after an
   error, `pending` = ask the same page again; state.json keeps the cursor (resumable); after the first pass it catches up from the
@@ -56,6 +74,12 @@
   --snap, tests against a fake Remote pipe
 
 ## Not verified yet
+- 1.4 with a real phone and Bluetooth: that ONESHOT_RECONNECT brings up a phone's HFP link from a normal app, that the phone then
+  routes the answered call's audio to this PC (Android 12+ setCommunicationDevice to the PC's SCO device), and that the voice
+  really plays through the hands-free endpoints without Phone Link running (Windows may need an app pumping audio between the
+  hands-free endpoints and this PC's own speakers/mic - not built; if it's needed, the call's sound stays silent on the PC and
+  Move audio to phone is the way back). Tested only against FakeAudio and the made-up Remote (and Remote 1.35 + the phone side by
+  Remote for Android's cross tests). WinAudio's COM declarations were checked against the Windows SDK headers but never run here
 - 1.3 with a real phone: a full history pass over tens of thousands of texts (time, Remote for Android 1.10's paging cursor at equal
   dates, memory), a scheduled text actually sent by the phone's alarm with the PC off (exact and inexact alarms, after a reboot),
   the late (> 1 day) hold, and a real backup arriving from Hallow Messages for Android 1.3. Tested against the fake Remote, and
