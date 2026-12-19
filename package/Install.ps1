@@ -29,7 +29,7 @@ Set-ItemProperty $u -Name EstimatedSize -Value ([int]((Get-Item $exe).Length / 1
 $w = New-Object -ComObject WScript.Shell
 foreach ($dir in [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop')) {
     $s = $w.CreateShortcut((Join-Path $dir 'Hallow Messages.lnk'))
-    $s.TargetPath = $exe; $s.WorkingDirectory = $dest; $s.Description = 'Your phone's texts and notifications on the PC'; $s.Save()
+    $s.TargetPath = $exe; $s.WorkingDirectory = $dest; $s.Description = 'Your phone''s texts and notifications on the PC'; $s.Save()
 }
 Start-Process $exe
 Write-Host "Hallow Messages is installed. It's in your Start menu and on your Desktop."
