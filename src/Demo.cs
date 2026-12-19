@@ -63,14 +63,14 @@ namespace HallowMessages
         void Fill()
         {
             var t = Now;
-            Thread("t1", "Alex Rivera", new[] { Num(42) }, 2);
+            Thread("t1", "Alex Rivera", new[] { Num(42) }, 2); Threads[Threads.Count - 1]["device"] = "iphone";   // 1.6: the phone knows (Hallow Remote 1.38)
             Msg("t1", Num(42), false, t.AddDays(-2).AddHours(-3), "Are we still on for the climbing gym on Thursday?", null);
             Msg("t1", "me", true, t.AddDays(-2).AddHours(-3).AddMinutes(4), "Yes! 7pm works. I'll bring the spare chalk bag.", "delivered");
             Msg("t1", Num(42), false, t.AddDays(-1).AddHours(-5), "Booked the 7pm slot. Route list is here: https://example.com/routes", null);
             Msg("t1", "me", true, t.AddDays(-1).AddHours(-4), "Perfect, see you there", "delivered");
             Msg("t1", Num(42), false, t.AddMinutes(-26), "Look at the view from the top of the hill this morning", null, new Dictionary<string, object> { { "partId", "p1" }, { "mime", "image/jpeg" }, { "size", 182000 } });
             Msg("t1", Num(42), false, t.AddMinutes(-25), "Worth the 6am start 🙂", null);
-            Thread("t2", "Jordan Lee", new[] { Num(17) }, 0);
+            Thread("t2", "Jordan Lee", new[] { Num(17) }, 0); Threads[Threads.Count - 1]["device"] = "android";
             Msg("t2", Num(17), false, t.AddHours(-3), "Can you send me the address for Saturday?", null);
             Msg("t2", "me", true, t.AddHours(-2).AddMinutes(-50), "12 Example Street, the blue door. Parking is round the back.", "sent");
             // a group text: no name of its own (Android keeps none for SMS / MMS groups), three people - one not in the contacts
@@ -94,6 +94,12 @@ namespace HallowMessages
             Notices.Add(new Dictionary<string, object> { { "key", "0|org.example.delivery|1|null|10" }, { "app", "org.example.delivery" }, { "appName", "Parcels" }, { "title", "Out for delivery" }, { "text", "Your parcel arrives today between 15:00 and 17:00." }, { "time", Ms(t.AddHours(-2)) }, { "actions", new object[0] } });
         }
         public void ClearAll() { Threads.Clear(); Messages.Clear(); Notices.Clear(); }
+        // 1.6: the phone stopped listing a conversation (Spam & blocked): gone here, and msg-watch says so like Hallow Remote 1.38
+        public void RemoveThreads(params string[] ids)
+        {
+            lock (Messages) { Threads.RemoveAll(t => ids.Contains((string)t["id"])); Messages.RemoveAll(m => ids.Contains((string)m["threadId"])); }
+            Push(new Dictionary<string, object> { { "kind", "threads-removed" }, { "threadIds", ids.Cast<object>().ToList() } });
+        }
 
         // a drawn picture (an orange-pink sky over hills) for the MMS - made here, never a real photo
         public string MakeImage(string dir)

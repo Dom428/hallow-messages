@@ -19,6 +19,7 @@ namespace HallowMessages
         public DateTime Date; public int Unread; public byte[] Photo;   // the contact's photo (from the phone, when READ_CONTACTS is granted)
         public bool Pinned;                                            // local (Android keeps no pins for other apps)
         public List<Member> Members = new List<Member>();               // 1.1: a group's people with their names (Remote 1.31.1 / Remote for Android 1.8.1)
+        public string Device;                                           // 1.6: "iphone" / "android" when the phone knows (Hallow Remote 1.38), else null - never guessed
         // the group's own name when it has one, else (1.1) a group is called by its people: "Casey, Robin and +1 555-0158"
         public string Title { get { return !string.IsNullOrWhiteSpace(Name) ? Name.Trim() : Group ? Groups.Title(this) : Addresses.Count > 0 ? string.Join(", ", Addresses.Select(Fmt.Number)) : "Unknown"; } }
         public string To { get { return string.Join(",", Addresses.Select(Sms.CleanNumber).Where(a => a.Length > 0)); } }
@@ -142,6 +143,7 @@ namespace HallowMessages
             var un = J.Get(d, "unread", "unreadCount");
             c.Unread = un is bool ? ((bool)un ? 1 : 0) : (int)Math.Max(0, Math.Min(9999, J.Long(d, "unread", "unreadCount") ?? 0));
             c.Photo = J.Base64(J.Str(d, "photo", "avatar"));
+            c.Device = PhoneKind.Of(J.Str(d, "device"));   // 1.6
             foreach (var x in J.Arr(J.Get(d, "members", "participants")))   // 1.1
             {
                 var p = J.Obj(x); var ad = p != null ? J.Str(p, "address", "number") : x as string;

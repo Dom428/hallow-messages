@@ -34,6 +34,7 @@ namespace HallowMessages
         public string HistoryRange = "1y";     // 1.3: how far back: 3m, 1y or all
         public string HandsFreeDevice;          // 1.4: which Bluetooth hands-free device is the phone, when several are paired (null = the one named like it)
         public bool HistoryPaused;              // 1.3: the background fetch waits
+        public string Bubbles = "default";     // 1.6: the other person's bubbles - default (a tint by phone type) or grey (the old look)
 
         public static bool Frozen;   // --snap: nothing is written
         static string FilePath { get { return Path.Combine(Paths.Dir, "settings.json"); } }
@@ -49,6 +50,7 @@ namespace HallowMessages
             s.Look = HallowMessages.Look.Normalize(s.Look);
             if (s.HistoryRange != "3m" && s.HistoryRange != "1y" && s.HistoryRange != "all") s.HistoryRange = "1y";
             if (s.HandsFreeDevice != null && (s.HandsFreeDevice.Trim().Length == 0 || s.HandsFreeDevice.Length > 80)) s.HandsFreeDevice = null;   // 1.4
+            s.Bubbles = BubbleTint.Normalize(s.Bubbles);   // 1.6: older settings files have none
             return s;
         }
         public void Save()

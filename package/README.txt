@@ -1,4 +1,11 @@
-HALLOW MESSAGES 1.5 - your Android phone's texts and notifications on the PC, through Hallow Remote
+HALLOW MESSAGES 1.6 - your Android phone's texts and notifications on the PC, through Hallow Remote
+
+WHAT'S NEW IN 1.6
+- Who is on iPhone or Android: a small tag in the conversation's header when your phone knows for sure. Never guessed.
+- The other person's bubbles in their own soft colour (blue for iPhone, lilac for Android, slate when not known).
+  Settings > Window and look brings the old grey back.
+- A conversation your phone puts in Spam & blocked leaves this PC too (list, search, full history). No pop-up for it.
+- Needs Hallow Remote 1.38 and Remote for Android 1.17 with Hallow Messages for Android 1.12; with older ones nothing changes.
 
 WHAT'S NEW IN 1.5
 - Send a picture from your PC, to one person or a group: the picture button next to the box, drag a picture onto it, or paste

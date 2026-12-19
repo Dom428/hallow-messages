@@ -136,7 +136,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.5.0.0" && FileVersion() == "1.5.0.0" && Program.Version == "1.5", "version 1.5 / FileVersion 1.5.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.6.0.0" && FileVersion() == "1.6.0.0" && Program.Version == "1.6", "version 1.6 / FileVersion 1.6.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();
@@ -202,6 +202,12 @@ namespace HallowMessages.Tests
                 NewGroupText();
                 Privacy15();
                 Ui15();
+                DeviceRules();          // 1.6: who is on iPhone or Android, conversations the phone no longer lists, their bubbles
+                DeviceInHistory();
+                DropThreadsStore();
+                ThreadsRemoved();
+                BubbleColours();
+                Ui16();
             }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             Family.Stopping = true;

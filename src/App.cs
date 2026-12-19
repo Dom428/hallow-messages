@@ -26,14 +26,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.5";
+        public const string Version = "1.6";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -482,10 +482,12 @@ namespace HallowMessages
         public void ApplyEvents(List<Dictionary<string, object>> evs)
         {
             bool reload = false;
+            // 1.6: a text in a conversation the phone no longer lists, in the same batch, is never shown or announced
+            var removed = new HashSet<string>(evs.Where(x => (J.Str(x, "kind", "type", "event") ?? "").ToLowerInvariant() == "threads-removed").SelectMany(RemovedIds));
             foreach (var e in evs)
             {
                 var kind = (J.Str(e, "kind", "type", "event") ?? "").ToLowerInvariant();
-                if (kind == "sms" || kind == "mms" || kind == "message" || kind == "text") reload |= OnText(e);
+                if (kind == "sms" || kind == "mms" || kind == "message" || kind == "text") { if (removed.Count > 0) { var rm = Parse.Msg(J.Get(e, "message") ?? e); var rt = Parse.Thread(J.Get(e, "thread")); var tid = rm != null && rm.ThreadId != null ? rm.ThreadId : rt != null ? rt.Id : null; if (tid != null && removed.Contains(tid)) continue; } reload |= OnText(e); }
                 else if (kind == "sent" || kind == "send-result" || kind == "result" || kind == "sms-sent") OnSendResult(e);
                 else if (kind == "delivered") { var id = J.Str(e, "messageId", "id"); foreach (var m in OpenMsgs.Where(x => x.Id != null && x.Id == id)) m.Status = "delivered"; }
                 else if (kind == "notification" || kind == "notification-posted")
@@ -503,6 +505,7 @@ namespace HallowMessages
                 else if (kind == "backup") LoadBackups();   // 1.3: a phone backup arrived in Hallow Remote
                 else if (kind == "contacts") OnContactsEvent(e);   // 1.5: the phone sent its contacts (Contacts15.cs)
                 else if (kind == "status" || kind == "sync" || kind == "threads" || kind == "reload") reload = true;
+                else if (kind == "threads-removed") { OnThreadsRemoved(RemovedIds(e)); reload = true; }   // 1.6: conversations the phone no longer lists (Folder16.cs)
             }
             Fire();
             if (reload && !exiting) Connect();
@@ -526,7 +529,7 @@ namespace HallowMessages
             var c = Threads.FirstOrDefault(x => x.Id == m.ThreadId);
             bool reload = false;
             if (c == null && tc != null) { c = tc; c.Pinned = L.Pinned.Contains(c.Id); c.Unread = 0; Threads.Add(c); Groups.Fill(c, Threads); }
-            else if (c != null && tc != null && tc.Members.Count > 0) c.Members = tc.Members;
+            else if (c != null && tc != null) { if (tc.Members.Count > 0) c.Members = tc.Members; c.Device = tc.Device; }   // 1.6: the newest word on the phone type wins
             if (c != null)
             {
                 c.Snippet = m.Body.Length > 0 ? m.Body : m.Mms.Count > 0 ? "Picture" : c.Snippet; if (m.Date > c.Date) c.Date = m.Date;

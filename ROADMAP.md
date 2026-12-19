@@ -1,6 +1,20 @@
 # Hallow Messages - roadmap
 
-## 1.5 (this version)
+## 1.6 (this version)
+- Who is on iPhone or Android (`src/Folder16.cs`): Hallow Remote 1.38 passes Remote for Android 1.17's optional thread field `device`
+  (`iphone` / `android`, from Hallow Messages for Android 1.12: set by you or strong evidence) on; `Conversation.Device`, kept in the full
+  history's thread records; the newest thread object wins (one without it clears it). A small muted tag in a one-to-one header only;
+  absent or anything else = nothing shown, never a guess
+- The other person's bubbles in their own colour: Default = a soft tint by phone type (blue iPhone, lilac Android, slate not known), moved
+  to sand / rose when the accent in use is within 40 degrees of its hue; Grey = the old look (`Bubbles` in settings.json: `default` /
+  `grey`; older files load as default). Every tint 4.5:1 or more with the bubble text in both looks (checked in the tests)
+- `threads-removed` (msg-watch, Hallow Remote 1.38: conversations the phone no longer lists - Spam & blocked, or deleted there):
+  dropped from the list, the full history (`HistoryStore.DropThreads`, the log rewritten without them), pins, read marks, drafts,
+  unsent texts, search results, pop-ups and the open view; a text from one of them in the same batch never pops up. Hallow Remote 1.37
+  never sends it: nothing is dropped
+- status.json unchanged; `--snap` adds the iPhone / Android / not known conversations, Grey bubbles, Settings and a removed conversation
+
+## 1.5
 - Send a picture from the PC (`src/Picture15.cs`): Attach (the picture button: `IShell.PickImage`, Windows' Open dialog), a picture
   file dropped on the compose area, or Ctrl+V / the box's own Paste menu (`IShell.PasteImage`: a clipboard image as PNG, or a copied
   picture file - read only then, never otherwise; fenced in test mode). `Pictures.Prepare`: WIC decode, EXIF orientation 3 / 6 / 8,
@@ -92,6 +106,8 @@
   --snap, tests against a fake Remote pipe
 
 ## Not verified yet
+- 1.6 with a real phone: Remote for Android 1.17 with Hallow Messages for Android 1.12 sending `device` and Hallow Remote 1.38
+  sending `threads-removed` when a conversation goes to Spam & blocked. Tested against the fake Remote only
 - 1.5 with a real phone: a picture from this PC really going out as an MMS from Remote for Android 1.14 (one person and a group,
   carriers' size limits for a ~300 KB JPEG, the sent MMS coming back as the same bubble), and a real contacts list of a few
   thousand with photos (time to arrive, the search). Also by hand: dragging a file from Explorer, Ctrl+V of a screenshot and of a

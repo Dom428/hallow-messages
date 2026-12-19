@@ -15,6 +15,19 @@ from the PC needs Hallow Remote 1.32 and Remote for Android 1.9, with *Let my PC
 **Full history**, **scheduled texts** and **phone backups** need Hallow Remote 1.33 and Remote for Android 1.10. **Answering calls on
 this PC** needs Hallow Remote 1.35 and Remote for Android 1.12 (with *Answer calls on my PC* switched on), and the phone paired
 with this PC over Bluetooth. **Sending a picture** and **your contacts in New message** need Hallow Remote 1.36 and Remote for Android 1.14.
+**iPhone / Android tags** and **Spam & blocked staying off this PC** need Hallow Remote 1.38 and Remote for Android 1.17 (with Hallow Messages for Android 1.12).
+
+## What's new in 1.6
+
+- **Who is on iPhone or Android** - a conversation's header shows a small *iPhone* or *Android* tag when your phone's Hallow Messages
+  knows for sure (you set it there, or there was strong evidence). When it doesn't know, nothing is shown - it's never guessed.
+- **Their bubbles in their own colour** - the other person's bubbles get a soft tint, so they never look like yours: blue for
+  iPhone, lilac for Android, slate when it isn't known (another tint when your accent is close to it). Easy to read in light and
+  dark. Settings > Window and look > *Their bubbles: grey (the old look)* brings the old grey back.
+- **Spam & blocked stays off this PC** - a conversation your phone puts in Spam & blocked (or deletes) leaves this PC too: the
+  list, search, the full history kept here, its pin and draft. No pop-up for it.
+- Needs Hallow Remote 1.38 and Remote for Android 1.17 with Hallow Messages for Android 1.12 on the phone. With older ones nothing
+  changes - no tags, nothing dropped - and the bubbles still get their tint.
 
 ## What's new in 1.5
 

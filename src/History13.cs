@@ -107,7 +107,7 @@ namespace HallowMessages
         public int Pages;
     }
 
-    public class HistoryStore : IDisposable
+    public partial class HistoryStore : IDisposable
     {
         public const string Magic = "HMH1";
         static readonly byte[] Aad = Encoding.ASCII.GetBytes(Magic);
@@ -205,6 +205,7 @@ namespace HallowMessages
         {
             var d = new Dictionary<string, object> { { "id", c.Id }, { "name", c.Name }, { "addresses", c.Addresses.ToArray() }, { "date", J.UnixMs(c.Date) } };
             if (c.Members.Count > 0) d["members"] = c.Members.Select(x => (object)new Dictionary<string, object> { { "address", x.Address }, { "name", x.Name } }).ToArray();
+            if (c.Device != null) d["device"] = c.Device;   // 1.6
             return d;
         }
         byte[] Record(string json)
@@ -231,8 +232,8 @@ namespace HallowMessages
                 {
                     if (c == null || c.Id == null) continue;
                     Conversation old; threads.TryGetValue(c.Id, out old);
-                    if (old != null && old.Name == c.Name && old.Addresses.SequenceEqual(c.Addresses) && old.Members.Count == c.Members.Count && c.Date <= old.Date) continue;
-                    var keep = new Conversation { Id = c.Id, Name = c.Name ?? (old != null ? old.Name : null), Addresses = c.Addresses.ToList(), Date = old != null && old.Date > c.Date ? old.Date : c.Date, Members = c.Members.Count > 0 ? c.Members.ToList() : old != null ? old.Members : new List<Member>() };
+                    if (old != null && old.Name == c.Name && old.Addresses.SequenceEqual(c.Addresses) && old.Members.Count == c.Members.Count && old.Device == c.Device && c.Date <= old.Date) continue;
+                    var keep = new Conversation { Id = c.Id, Name = c.Name ?? (old != null ? old.Name : null), Addresses = c.Addresses.ToList(), Date = old != null && old.Date > c.Date ? old.Date : c.Date, Members = c.Members.Count > 0 ? c.Members.ToList() : old != null ? old.Members : new List<Member>(), Device = c.Device };   // 1.6: the newest word on the phone type wins
                     threads[c.Id] = keep;
                     var json = js.Serialize(new Dictionary<string, object> { { "t", ThreadJson(keep) } }); recs.Add(Record(json)); liveBytes += Encoding.UTF8.GetByteCount(json);
                 }

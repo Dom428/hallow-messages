@@ -437,7 +437,7 @@ namespace HallowMessages
             var b = Primary("New message", null, C.StartNew); b.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(b);
             return sp;
         }
-        UIElement ThreadHeader(string title, string sub, FrameworkElement avatar, UIElement right)
+        UIElement ThreadHeader(string title, string sub, FrameworkElement avatar, UIElement right, string device = null)   // device (1.6): "iPhone" / "Android", only when the phone knows
         {
             var dp = new DockPanel { Margin = new Thickness(Narrow ? 12 : 20, 12, 16, 10) };
             if (Narrow) { var back = Ui.IconBtn("Back", "Back to the conversations (Esc)", C.CloseThread); back.Margin = new Thickness(0, 0, 6, 0); AName(back, "Back"); DockPanel.SetDock(back, Dock.Left); dp.Children.Add(back); }
@@ -445,7 +445,13 @@ namespace HallowMessages
             if (avatar != null) { avatar.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(avatar, Dock.Left); dp.Children.Add(avatar); }
             var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             sp.Children.Add(T(title, 15, "Text", FontWeights.SemiBold));
-            if (!string.IsNullOrEmpty(sub)) { var s = Muted(sub); s.Margin = new Thickness(0, 1, 0, 0); sp.Children.Add(s); }
+            if (!string.IsNullOrEmpty(sub) || device != null)
+            {
+                var line = new WrapPanel { Margin = new Thickness(0, 1, 0, 0) };
+                if (!string.IsNullOrEmpty(sub)) { var s = Muted(sub); s.VerticalAlignment = VerticalAlignment.Center; s.Margin = new Thickness(0, 0, 8, 0); line.Children.Add(s); }
+                if (device != null) line.Children.Add(DeviceTag(device));
+                sp.Children.Add(line);
+            }
             dp.Children.Add(sp);
             return dp;
         }
@@ -468,7 +474,7 @@ namespace HallowMessages
                 if (right != null) rs.Children.Add(right);
                 right = rs;
             }
-            var head = ThreadHeader(c.Title, sub, av, right); DockPanel.SetDock(head, Dock.Top); dp.Children.Add(head);
+            var head = ThreadHeader(c.Title, sub, av, right, PhoneKind.Label(c)); DockPanel.SetDock(head, Dock.Top); dp.Children.Add(head);
             var comp = ComposeArea(c.Id ?? ("new:" + c.To)); DockPanel.SetDock(comp, Dock.Bottom); dp.Children.Add(comp);
             if (C.JumpOlderOnly) { var jb = JumpBar(); DockPanel.SetDock(jb, Dock.Bottom); dp.Children.Add(jb); }   // 1.3
             dp.Children.Add(Bubbles(c));
@@ -543,7 +549,7 @@ namespace HallowMessages
             var bubble = new Border
             {
                 Child = inner, Padding = m.Mms.Count > 0 && string.IsNullOrEmpty(m.Body) ? new Thickness(4) : new Thickness(13, 8, 13, 9), MaxWidth = Narrow ? 380 : 480,
-                Background = m.Out ? Ui.Res("OutBubble") : Ui.Res(Narrow ? "PanelHi" : "PanelHi"),
+                Background = m.Out ? Ui.Res("OutBubble") : InBrush(c),   // 1.6: theirs in their own soft tint (Folder16.cs), or the old grey
                 CornerRadius = m.Out ? new CornerRadius(r, r, small, r) : new CornerRadius(r, r, r, small), HorizontalAlignment = m.Out ? HorizontalAlignment.Right : HorizontalAlignment.Left,
             };
             if (m.State == "failed") { bubble.BorderBrush = Red; bubble.BorderThickness = new Thickness(1); }
@@ -794,6 +800,7 @@ namespace HallowMessages
             look.SelectedIndex = S.Look == "light" ? 1 : S.Look == "dark" ? 2 : 0;
             look.SelectionChanged += (s, e) => { var it = look.SelectedItem as ComboBoxItem; if (it != null) { S.Look = (string)it.Tag; S.Save(); C.ApplyLook(true); } };
             tl.Children.Add(look);
+            tl.Children.Add(BubblesChoice());   // 1.6 (Folder16.cs)
             sp.Children.Add(Card(tl));
             sp.Children.Add(Card(CallsCard()));   // 1.2
             sp.Children.Add(Card(AnswerCard()));   // 1.4 (Answer14.cs)
