@@ -1,4 +1,7 @@
-HALLOW MESSAGES 1.6 - your Android phone's texts and notifications on the PC, through Hallow Remote
+HALLOW MESSAGES 1.6.1 - your Android phone's texts and notifications on the PC, through Hallow Remote
+
+WHAT'S NEW IN 1.6.1
+- Fixed: closing the window could make the app crash and leave a crash report instead of quitting.
 
 WHAT'S NEW IN 1.6
 - Who is on iPhone or Android: a small tag in the conversation's header when your phone knows for sure. Never guessed.

@@ -26,14 +26,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.6.1.0")]
+[assembly: AssemblyFileVersion("1.6.1.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.6";
+        public const string Version = "1.6.1";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -665,6 +665,7 @@ namespace HallowMessages
             if (force) lastStatus = null;
             statusSoon.Stop(); statusSoon.Start();
         }
+        public Action ShutdownApp; public bool Exiting { get { return exiting; } }   // 1.6.1: tests (closing the window without ending the test run)
         public void Quit()
         {
             if (exiting) return; exiting = true;
@@ -674,7 +675,7 @@ namespace HallowMessages
             Toasts.CloseAll();
             if (TrayIcon != null) TrayIcon.Dispose();
             if (Win != null) { Win.ClosingForQuit = true; Win.Close(); }
-            Application.Current.Shutdown();
+            if (ShutdownApp != null) ShutdownApp(); else Application.Current.Shutdown();
         }
 
         // ================================================================ Hallow Messages' own updates

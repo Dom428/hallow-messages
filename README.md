@@ -17,6 +17,10 @@ this PC** needs Hallow Remote 1.35 and Remote for Android 1.12 (with *Answer cal
 with this PC over Bluetooth. **Sending a picture** and **your contacts in New message** need Hallow Remote 1.36 and Remote for Android 1.14.
 **iPhone / Android tags** and **Spam & blocked staying off this PC** need Hallow Remote 1.38 and Remote for Android 1.17 (with Hallow Messages for Android 1.12).
 
+## What's new in 1.6.1
+
+- **Fixed: a crash on quit.** Closing the window called Quit while WPF was still closing it, and Quit closed the window again ("Cannot ... Close ... while a Window is closing"). Quit now runs right after the close; a test closes the window the way the X does.
+
 ## What's new in 1.6
 
 - **Who is on iPhone or Android** - a conversation's header shows a small *iPhone* or *Android* tag when your phone's Hallow Messages

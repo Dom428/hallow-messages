@@ -62,7 +62,7 @@ namespace HallowMessages
                 e.Cancel = true;
                 if (C.S.CloseToTray) { Hide(); return; }
                 if (C.Sending > 0) { Ask.Tell(this, "A text is on its way", "Hallow Messages is still sending a text. Close it when that's done."); return; }
-                C.Quit();
+                Dispatcher.BeginInvoke(new Action(C.Quit));   // 1.6.1: after Closing is over - Quit closes this window itself, which WPF refuses while it is closing (the crash on quit)
             };
             KeyDown += (s, e) =>
             {

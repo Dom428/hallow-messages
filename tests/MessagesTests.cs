@@ -136,7 +136,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.6.0.0" && FileVersion() == "1.6.0.0" && Program.Version == "1.6", "version 1.6 / FileVersion 1.6.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.6.1.0" && FileVersion() == "1.6.1.0" && Program.Version == "1.6.1", "version 1.6.1 / FileVersion 1.6.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();
@@ -208,6 +208,7 @@ namespace HallowMessages.Tests
                 ThreadsRemoved();
                 BubbleColours();
                 Ui16();
+                CloseQuits();   // tests\QuitTests.cs (1.6.1: closing the window no longer crashes) - last: quitting stops the app's pipe
             }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             Family.Stopping = true;
