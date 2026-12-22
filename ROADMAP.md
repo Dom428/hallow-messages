@@ -140,6 +140,6 @@
 - The corner notices and the tray by hand on a real desktop; game detection while texts arrive
 
 ## Next
-- Hallow Hub card and Hallow Setup / Updates listing
+- ~~Hallow Hub card and Hallow Setup / Updates listing~~ - done (Hub 2.42 card, Setup lists it)
 - Marking a text read on the phone too, if Android ever allows it for non-default apps
 - Contact photos cached in memory across windows
