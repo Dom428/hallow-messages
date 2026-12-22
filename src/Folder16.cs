@@ -117,7 +117,7 @@ namespace HallowMessages
             int n = Threads.RemoveAll(c => c.Id != null && set.Contains(c.Id));
             if (History != null) History.DropThreads(set);
             bool local = L.Pinned.RemoveAll(set.Contains) > 0;
-            foreach (var id in set) { if (L.ReadUpTo.Remove(id)) local = true; Drafts.Remove(id); PopupRead(id); }
+            foreach (var id in set) { if (L.ReadUpTo.Remove(id)) local = true; Drafts.Remove(id); PopupRead(id); Photos.Book.Invalidate("t:" + id); }   // 1.7: its photo leaves memory too
             if (local) L.Save();
             Pending.RemoveAll(p => p.ThreadId != null && set.Contains(p.ThreadId));
             if (Hits != null) Hits.RemoveAll(m => m.ThreadId != null && set.Contains(m.ThreadId));

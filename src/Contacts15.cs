@@ -173,7 +173,7 @@ namespace HallowMessages
         UIElement ContactRow(PhoneContact c, ContactNumber only)
         {
             var g = new DockPanel();
-            var av = Avatar(c.Name ?? c.Numbers[0].Number, c.Photo, 32); av.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(av, Dock.Left); g.Children.Add(av);
+            var av = Avatar(c.Name ?? c.Numbers[0].Number, c.Photo, 32, c.Id == null ? null : "c:" + c.Id); av.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(av, Dock.Left); g.Children.Add(av);
             var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             sp.Children.Add(T(only != null ? only.Kind : (c.Name ?? Fmt.Number(c.Numbers[0].Number)) + (c.Starred ? "  ★" : ""), 12.5, "Text", FontWeights.SemiBold));
             sp.Children.Add(Muted(only != null ? only.Number : c.Numbers.Count == 1 ? c.Numbers[0].Kind + " · " + c.Numbers[0].Number : c.Numbers.Count + " numbers · " + string.Join(", ", c.Numbers.Take(2).Select(n => n.Kind))));
@@ -237,7 +237,7 @@ namespace HallowMessages
                     {
                         var g = new DockPanel();
                         if (c.Addresses.Count == 1) { var cb = CallButton(c, c.Title); cb.VerticalAlignment = VerticalAlignment.Center; cb.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(cb, Dock.Right); g.Children.Add(cb); }   // 1.2: call a contact
-                        var av = Avatar(c.Title, c.Photo, 32); av.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(av, Dock.Left); g.Children.Add(av);
+                        var av = Avatar(c.Title, c.Photo, 32, Photos.ConvOwner(c)); av.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(av, Dock.Left); g.Children.Add(av);
                         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; sp.Children.Add(T(c.Title, 12.5, "Text", FontWeights.SemiBold)); sp.Children.Add(Muted(string.Join(", ", c.Addresses))); g.Children.Add(sp);
                         var cc = c; list.Children.Add(RowShell(g, false, () => C.OpenThread(cc), null));
                     }

@@ -1,6 +1,18 @@
 # Hallow Messages - roadmap
 
-## 1.6 (this version)
+## 1.7 (this version)
+- Contact photos kept in memory across windows (`src/Photos17.cs`): `LruCache<T>` (least recently used, capped by count and by size,
+  whichever first; an entry bigger than the cap is never kept) and `PhotoBook<T>` (decoded photos keyed by content - SHA-256 + length of
+  the phone's bytes - with owners `t:<thread>` / `c:<contact>`: a different photo (or none) for an owner lets the old one go at once
+  unless another owner still shows it; bytes that don't decode aren't tried again). One shared book, `Photos.Book`: 200 photos or
+  30 MB, decoded once at 128 px and frozen, used by the list, the conversation header, New message, the pop-ups and the Calling card.
+  Memory only (there was never a photo cache on disk); Forget everything and `threads-removed` clear it
+- Smoother fast back-and-forth texting: a redraw (every text that arrives or goes) no longer decodes any photo again, nor the pictures
+  in the open conversation (`Photos.PictureFile` / `PictureBytes`: MMS files by path + write time, pictures sent from this PC by
+  content, 60 or 48 MB). The round picture is always its fixed size - photo or initials - so nothing moves when one arrives
+- No API or status.json change; `--snap` adds photos in the list / conversation, a changed and a removed photo, and a pop-up
+
+## 1.6
 - Who is on iPhone or Android (`src/Folder16.cs`): Hallow Remote 1.38 passes Remote for Android 1.17's optional thread field `device`
   (`iphone` / `android`, from Hallow Messages for Android 1.12: set by you or strong evidence) on; `Conversation.Device`, kept in the full
   history's thread records; the newest thread object wins (one without it clears it). A small muted tag in a one-to-one header only;
@@ -106,6 +118,9 @@
   --snap, tests against a fake Remote pipe
 
 ## Not verified yet
+- 1.7 on a real PC with a real phone: how smooth fast back-and-forth texting feels now (the photo and picture decoding is gone from
+  every redraw, but the window is still rebuilt per change), memory use with a few thousand contacts with photos in New message (capped
+  at 200 photos / 30 MB, so older ones are decoded again when scrolled back). Tested with drawn photos and the fake Remote only
 - 1.6 with a real phone: Remote for Android 1.17 with Hallow Messages for Android 1.12 sending `device` and Hallow Remote 1.38
   sending `threads-removed` when a conversation goes to Spam & blocked. Tested against the fake Remote only
 - 1.5 with a real phone: a picture from this PC really going out as an MMS from Remote for Android 1.14 (one person and a group,
@@ -142,4 +157,4 @@
 ## Next
 - ~~Hallow Hub card and Hallow Setup / Updates listing~~ - done (Hub 2.42 card, Setup lists it)
 - Marking a text read on the phone too, if Android ever allows it for non-default apps
-- Contact photos cached in memory across windows
+- ~~Contact photos cached in memory across windows~~ - done in 1.7 (`src/Photos17.cs`)

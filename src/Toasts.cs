@@ -69,7 +69,7 @@ namespace HallowMessages
             var conv = c.PopupConversation(p);
             var who = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
             FrameworkElement av;
-            if (p.Group) av = GroupAvatar(36); else av = MainWindow.Avatar(p.Title, conv != null ? conv.Photo : null, 36);
+            if (p.Group) av = GroupAvatar(36); else av = MainWindow.Avatar(p.Title, conv != null ? conv.Photo : null, 36, Photos.ConvOwner(conv));
             av.VerticalAlignment = VerticalAlignment.Top; av.Margin = new Thickness(0, 2, 12, 0); DockPanel.SetDock(av, Dock.Left); who.Children.Add(av);
             var right = new StackPanel();
             var top = new DockPanel();
@@ -131,7 +131,7 @@ namespace HallowMessages
             {
                 try
                 {
-                    var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(p.PictureFile); b.CacheOption = BitmapCacheOption.OnLoad; b.DecodePixelWidth = 320; b.CreateOptions = BitmapCreateOptions.IgnoreImageCache; b.EndInit(); b.Freeze();
+                    var b = Photos.PictureFile(p.PictureFile, 320);   // 1.7: decoded once (Photos17.cs)
                     double w = 160, h = w * b.PixelHeight / Math.Max(1, b.PixelWidth); if (h > 110) { w = w * 110 / h; h = 110; }
                     return new Border { Width = w, Height = h, CornerRadius = new CornerRadius(8), Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill }, Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "The picture - Open shows it in the conversation" };
                 }

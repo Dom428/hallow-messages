@@ -148,6 +148,7 @@ namespace HallowMessages
                     All14(dir, look, tag, wide, h, narrow);   // 1.4: Answer calls on your PC (Snaps14.cs)
                     All15(dir, look, tag, wide, h, narrow);   // 1.5: a picture from this PC, your contacts in New message (Snaps15.cs)
                     All16(dir, look, tag, wide, h, narrow);   // 1.6: the phone type, their bubbles, a conversation the phone no longer lists (Snaps16.cs)
+                    All17(dir, look, tag, wide, h, narrow);   // 1.7: contact photos from the shared in-memory cache (Snaps17.cs)
                     Ask.Answer = s => { asked = s; return false; };
                     // every state before there's anything to show
                     foreach (var st in new[] { "not-installed", "not-running", "too-old", "not-paired", "messages-off", "no-sms-permission", "checking" })

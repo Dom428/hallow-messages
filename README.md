@@ -17,6 +17,17 @@ this PC** needs Hallow Remote 1.35 and Remote for Android 1.12 (with *Answer cal
 with this PC over Bluetooth. **Sending a picture** and **your contacts in New message** need Hallow Remote 1.36 and Remote for Android 1.14.
 **iPhone / Android tags** and **Spam & blocked staying off this PC** need Hallow Remote 1.38 and Remote for Android 1.17 (with Hallow Messages for Android 1.12).
 
+## What's new in 1.7
+
+- **Contact photos kept in memory** - a contact's photo is now decoded once and shared by the conversation list, the open
+  conversation, New message, the pop-ups and the Calling card, instead of again on every redraw. When texts go back and forth fast,
+  the window no longer re-reads every photo (and every picture in the conversation) each time one arrives, so it stays smooth.
+- **No flicker, nothing moves** - a photo shows at once from memory; initials only when there's no photo, in the same size circle.
+  When your phone sends a different photo for someone it shows straight away, and the old one is let go.
+- **Memory only** - at most 200 photos or 30 MB (and 60 conversation pictures or 48 MB); nothing is written to disk. Forget
+  everything clears it, and so does a conversation leaving this PC (Spam & blocked).
+- Works with the Hallow Remote and phone app you have - nothing to update.
+
 ## What's new in 1.6.1
 
 - **Fixed: a crash on quit.** Closing the window called Quit while WPF was still closing it, and Quit closed the window again ("Cannot ... Close ... while a Window is closing"). Quit now runs right after the close; a test closes the window the way the X does.

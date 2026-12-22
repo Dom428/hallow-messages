@@ -26,14 +26,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.6.1.0")]
-[assembly: AssemblyFileVersion("1.6.1.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.6.1";
+        public const string Version = "1.7";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -588,6 +588,7 @@ namespace HallowMessages
                 {
                     if (!r.Ok) { Say(r.NoAnswer ? "Hallow Remote isn't running, so its copy couldn't be cleared - nothing was forgotten." : r.Unknown ? "Update Hallow Remote to 1.31 to forget its copy." : "Hallow Remote said: " + Fmt.OneLine(r.Text, 120)); return; }
                     if (History != null) History.Forget(); HitsFromHistory = false; JumpId = null; JumpOlderOnly = false;   // 1.3
+                    Photos.Forget();   // 1.7: no contact photo or picture stays in memory
                     L.Clear(); Threads = new List<Conversation>(); ThreadsLoaded = false; Open = null; OpenMsgs = new List<Message>(); Pending.Clear(); Notices.Clear(); Hits = null; Query = ""; Drafts.Clear(); Call = null; DialNumber = ""; Contacts = null; ContactsAt = null; NewPeople.Clear(); DropAttachment();
                     Say("Forgotten: this PC no longer holds your texts.");
                 });

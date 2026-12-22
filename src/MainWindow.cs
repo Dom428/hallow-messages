@@ -185,12 +185,14 @@ namespace HallowMessages
         static Button Quiet(string label, string tip, Action click) { var b = Ui.Ghost(label, tip, click); b.Margin = new Thickness(0, 0, 6, 0); return b; }
         // a round picture: the contact's photo, or their initials on a calm colour picked from the name
         static readonly string[] AvatarColors = { "#6C5CA8", "#3E7CB1", "#2E8B7A", "#B0673A", "#A04E79", "#5A7A3A", "#7A6A4E", "#4E6A9A" };
-        public static FrameworkElement Avatar(string name, byte[] photo, double size)
+        public static FrameworkElement Avatar(string name, byte[] photo, double size) { return Avatar(name, photo, size, null); }
+        // 1.7: the photo comes from the shared in-memory cache (Photos17.cs) - decoded once for every window and pop-up; owner ("t:<thread>",
+        // "c:<contact>") lets a changed photo replace the old one at once. Always size x size, photo or initials, so nothing moves.
+        public static FrameworkElement Avatar(string name, byte[] photo, double size, string owner)
         {
             var g = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
-            ImageSource img = null;
-            if (photo != null) try { var b = new BitmapImage(); b.BeginInit(); b.StreamSource = new System.IO.MemoryStream(photo); b.CacheOption = BitmapCacheOption.OnLoad; b.DecodePixelWidth = (int)(size * 2); b.EndInit(); b.Freeze(); img = b; } catch { img = null; }
-            if (img != null) { g.Children.Add(new Ellipse { Fill = new ImageBrush(img) { Stretch = Stretch.UniformToFill } }); return g; }
+            ImageSource img = Photos.Photo(owner, photo);
+            if (img != null) { var el = new Ellipse { Fill = new ImageBrush(img) { Stretch = Stretch.UniformToFill } }; RenderOptions.SetBitmapScalingMode(el, BitmapScalingMode.HighQuality); AName(el, "Photo"); g.Children.Add(el); return g; }
             int h = 0; foreach (var ch in name ?? "") h = (h * 31 + ch) & 0x7FFFFFFF;
             var col = (Color)ColorConverter.ConvertFromString(AvatarColors[h % AvatarColors.Length]);
             g.Children.Add(new Ellipse { Fill = new SolidColorBrush(col) });
@@ -366,7 +368,7 @@ namespace HallowMessages
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var av = Avatar(c.Group ? "#" : c.Title, c.Photo, 40); av.Margin = new Thickness(0, 0, 12, 0);
+            var av = Avatar(c.Group ? "#" : c.Title, c.Group ? null : c.Photo, 40, c.Group ? null : Photos.ConvOwner(c)); av.Margin = new Thickness(0, 0, 12, 0);
             if (c.Group) { var gg = (Grid)av; gg.Children.Clear(); gg.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromRgb(0x6A, 0x60, 0x86)) }); var gi = Icons.Make("comments", 16, Brushes.White); gi.HorizontalAlignment = HorizontalAlignment.Center; gi.VerticalAlignment = VerticalAlignment.Center; gg.Children.Add(gi); }
             g.Children.Add(av);
             var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -465,7 +467,7 @@ namespace HallowMessages
             if (c.Addresses.Count > 0) menu.Items.Add(MenuItem(c.Group ? "Copy the numbers" : "Copy the number", "copy", () => { if (C.W.Shell.Copy(string.Join(", ", c.Addresses))) C.Say("Copied."); }));
             more.Click += (s, e) => { menu.IsOpen = true; };
             var sub = c.Group ? Groups.Subtitle(c) : (!string.IsNullOrWhiteSpace(c.Name) ? string.Join(", ", c.Addresses) : null);
-            var av = c.Group ? GroupAvatar(34) : Avatar(c.Title, c.Photo, 34);
+            var av = c.Group ? GroupAvatar(34) : Avatar(c.Title, c.Photo, 34, Photos.ConvOwner(c));
             UIElement right = menu.Items.Count > 0 ? more : null;
             if (!c.Group && c.Addresses.Count == 1)   // 1.2: Call - one person only
             {
@@ -608,7 +610,7 @@ namespace HallowMessages
             {
                 try
                 {
-                    var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(p.File); b.CacheOption = BitmapCacheOption.OnLoad; b.DecodePixelWidth = 520; b.CreateOptions = BitmapCreateOptions.IgnoreImageCache; b.EndInit(); b.Freeze();
+                    var b = Photos.PictureFile(p.File, 520);   // 1.7: decoded once and kept in memory - a redraw doesn't read the file again
                     double w = Math.Min(260, b.PixelWidth), h = w * b.PixelHeight / Math.Max(1, b.PixelWidth); if (h > 300) { w = w * 300 / h; h = 300; }
                     var img = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(12), Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill }, Cursor = Cursors.Hand, ToolTip = "Open the picture" };
                     img.MouseLeftButtonUp += (s, e) => C.OpenPicture(p);

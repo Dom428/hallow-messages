@@ -1,4 +1,9 @@
-HALLOW MESSAGES 1.6.1 - your Android phone's texts and notifications on the PC, through Hallow Remote
+HALLOW MESSAGES 1.7 - your Android phone's texts and notifications on the PC, through Hallow Remote
+
+WHAT'S NEW IN 1.7
+- Contact photos are kept in memory and shared by every window and pop-up: decoded once, not on every new text, so fast
+  back-and-forth texting stays smooth. A changed photo shows at once; initials only when there's no photo.
+- Memory only (200 photos / 30 MB at most), never on disk; Forget everything clears it. Nothing to update on the phone.
 
 WHAT'S NEW IN 1.6.1
 - Fixed: closing the window could make the app crash and leave a crash report instead of quitting.

@@ -459,7 +459,7 @@ namespace HallowMessages
         static void Calling(Controller c, StackPanel sp)
         {
             var call = c.Outgoing; var conv = c.ContactFor(call.Number);
-            var av = MainWindow.Avatar(call.Name ?? "#", conv != null ? conv.Photo : null, 64); av.HorizontalAlignment = HorizontalAlignment.Center; av.Margin = new Thickness(0, 6, 0, 12); sp.Children.Add(av);
+            var av = MainWindow.Avatar(call.Name ?? "#", conv != null ? conv.Photo : null, 64, Photos.ConvOwner(conv)); av.HorizontalAlignment = HorizontalAlignment.Center; av.Margin = new Thickness(0, 6, 0, 12); sp.Children.Add(av);
             var title = call.Live ? "Calling " + call.Who + "..." : call.Stage == "ended" ? call.Who : "Didn't call " + call.Who;
             var tt = T(title, 16, "Text", FontWeights.SemiBold); tt.HorizontalAlignment = HorizontalAlignment.Center; tt.ToolTip = title; sp.Children.Add(tt);
             var sub = (call.Live ? "on your phone" : "") + (call.Name != null ? (call.Live ? " · " : "") + (call.Shown ?? call.Number) : "") + (call.SimLabel != null ? " · " + call.SimLabel : "");
