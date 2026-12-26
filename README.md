@@ -17,6 +17,10 @@ this PC** needs Hallow Remote 1.35 and Remote for Android 1.12 (with *Answer cal
 with this PC over Bluetooth. **Sending a picture** and **your contacts in New message** need Hallow Remote 1.36 and Remote for Android 1.14.
 **iPhone / Android tags** and **Spam & blocked staying off this PC** need Hallow Remote 1.38 and Remote for Android 1.17 (with Hallow Messages for Android 1.12).
 
+## What's new in 1.8
+
+- **Switches, tabs and option buttons work for screen readers and other accessibility tools** (before, they only looked switched: nothing was saved).
+
 ## What's new in 1.7
 
 - **Contact photos kept in memory** - a contact's photo is now decoded once and shared by the conversation list, the open

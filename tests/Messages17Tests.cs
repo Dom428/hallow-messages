@@ -129,7 +129,7 @@ namespace HallowMessages.Tests
 
         static void Ui17()
         {
-            Ok(Program.Version == "1.7", "version 1.7");
+            Ok(Program.Version == "1.8", "version 1.8");
             var r = new DemoRemote(); r.SetPhoto("t1", DemoRemote.DrawnPhoto(0));
             foreach (var light in new[] { true, false })
             {

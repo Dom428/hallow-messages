@@ -136,7 +136,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.7.0.0" && FileVersion() == "1.7.0.0" && Program.Version == "1.7", "version 1.7 / FileVersion 1.7.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.8.0.0" && FileVersion() == "1.8.0.0" && Program.Version == "1.8", "version 1.8 / FileVersion 1.8.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();

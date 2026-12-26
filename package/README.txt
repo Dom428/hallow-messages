@@ -1,5 +1,8 @@
 HALLOW MESSAGES 1.7 - your Android phone's texts and notifications on the PC, through Hallow Remote
 
+WHAT'S NEW IN 1.8
+- Switches, tabs and option buttons work for screen readers and other accessibility tools (before, they only looked switched: nothing was saved).
+
 WHAT'S NEW IN 1.7
 - Contact photos are kept in memory and shared by every window and pop-up: decoded once, not on every new text, so fast
   back-and-forth texting stays smooth. A changed photo shows at once; initials only when there's no photo.

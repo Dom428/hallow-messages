@@ -223,7 +223,7 @@ namespace HallowMessages
             tabs.Children.Add(NavItem("notifications", "Notifications", C.Notices.Count > 0 ? C.Notices.Count.ToString() : null));
             if (C.Status.ScheduleV > 0 || C.Schedules.Count > 0 || Page == "scheduled") tabs.Children.Add(NavItem("scheduled", "Scheduled", C.ScheduledOpen > 0 ? C.ScheduledOpen.ToString() : null));   // 1.3
             Grid.SetColumn(tabs, 1); g.Children.Add(tabs);
-            var gear = new ToggleButton { Content = "Settings", Tag = "icon", Style = Ui.St("Ghost"), Padding = new Thickness(9, 8, 9, 8), ToolTip = "Settings", IsChecked = Page == "settings", Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+            var gear = new SwitchToggle { Content = "Settings", Tag = "icon", Style = Ui.St("Ghost"), Padding = new Thickness(9, 8, 9, 8), ToolTip = "Settings", IsChecked = Page == "settings", Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
             gear.Click += (s, e) => Go("settings"); AName(gear, "Settings");
             Grid.SetColumn(gear, 2); g.Children.Add(gear);
             return new Border { Background = Ui.Res("Bg"), Child = g };
@@ -232,7 +232,7 @@ namespace HallowMessages
         {
             var tb = new TextBlock(); tb.Inlines.Add(new Run(label));
             if (count != null) tb.Inlines.Add(new Run("  " + count) { FontWeight = FontWeights.Normal, Foreground = Ui.Res("Muted") });
-            var b = new ToggleButton { Content = tb, Style = Ui.St("Tab"), IsChecked = Page == page };
+            var b = new SwitchToggle { Content = tb, Style = Ui.St("Tab"), IsChecked = Page == page };
             b.Click += (s, e) => Go(page); AName(b, label);
             return b;
         }

@@ -1,6 +1,9 @@
 # Hallow Messages - roadmap
 
-## 1.7 (this version)
+## 1.8 (this version)
+- Switches, tabs and option buttons work for screen readers and other accessibility tools (`Switches.cs`)
+
+## 1.7
 - Contact photos kept in memory across windows (`src/Photos17.cs`): `LruCache<T>` (least recently used, capped by count and by size,
   whichever first; an entry bigger than the cap is never kept) and `PhotoBook<T>` (decoded photos keyed by content - SHA-256 + length of
   the phone's bytes - with owners `t:<thread>` / `c:<contact>`: a different photo (or none) for an owner lets the old one go at once
