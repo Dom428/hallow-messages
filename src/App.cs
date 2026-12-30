@@ -26,14 +26,14 @@ using System.Windows.Threading;
 [assembly: AssemblyProduct("Hallow Messages")]
 [assembly: AssemblyCompany("Hallow")]
 [assembly: AssemblyDescription("Your phone's texts and notifications on the PC, through Hallow Remote")]
-[assembly: AssemblyVersion("1.8.0.0")]
-[assembly: AssemblyFileVersion("1.8.0.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyFileVersion("1.9.0.0")]
 
 namespace HallowMessages
 {
     public static class Program
     {
-        public const string Version = "1.8";
+        public const string Version = "1.9";
         static readonly string[] Known = { "--cmd", "--snap", "--tray" };
         [STAThread]
         public static int Main(string[] args)
@@ -85,7 +85,7 @@ namespace HallowMessages
                 d["SelBg"] = Frozen(Color.FromArgb((byte)(Look.IsLight ? 0x38 : 0x40), fill.R, fill.G, fill.B));
                 d["SelLine"] = Frozen(Color.FromArgb(0xB0, line.R, line.G, line.B));
                 d["HoverBg"] = Frozen(Look.IsLight ? Color.FromArgb(0x0E, 0, 0, 0) : Color.FromArgb(0x10, 255, 255, 255));
-                d["OutBubble"] = Frozen(Color.FromArgb((byte)(Look.IsLight ? 0x2E : 0x3A), fill.R, fill.G, fill.B));
+                d["OutBubble"] = Frozen(Color.FromArgb((byte)(Look.IsLight ? 0x2E : 0x44), fill.R, fill.G, fill.B));
                 app.Resources.MergedDictionaries.Clear(); app.Resources.MergedDictionaries.Add(d);
             }
         }

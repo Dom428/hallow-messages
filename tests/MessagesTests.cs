@@ -136,7 +136,7 @@ namespace HallowMessages.Tests
             try
             {
                 Ok(Paths.TestMode && Paths.Dir == Dir, "test mode is on (settings and status are in the temp folder)");
-                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.8.0.0" && FileVersion() == "1.8.0.0" && Program.Version == "1.8", "version 1.8 / FileVersion 1.8.0.0");
+                Ok(typeof(Program).Assembly.GetName().Version.ToString() == "1.9.0.0" && FileVersion() == "1.9.0.0" && Program.Version == "1.9", "version 1.9 / FileVersion 1.9.0.0");
                 Safety();
                 SmsRules();
                 NumberRules();
@@ -208,6 +208,7 @@ namespace HallowMessages.Tests
                 ThreadsRemoved();
                 BubbleColours();
                 Ui16();
+                Look19();               // 1.9: the new look - icons for every page, the smallest window, the bubble colours (tests\Messages19Tests.cs)
                 LruRules();             // 1.7: contact photos kept in memory across windows (tests\Messages17Tests.cs)
                 PhotoBookRules();
                 PhotosShared();

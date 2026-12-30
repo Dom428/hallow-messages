@@ -1,4 +1,8 @@
-HALLOW MESSAGES 1.7 - your Android phone's texts and notifications on the PC, through Hallow Remote
+HALLOW MESSAGES 1.9 - your Android phone's texts and notifications on the PC, through Hallow Remote
+
+WHAT'S NEW IN 1.9
+- A new look: neutral black or clean white, rounder corners, the pages as icons in a slim bar on the left (hover for the name).
+  The bubble colours are the same as before.
 
 WHAT'S NEW IN 1.8
 - Switches, tabs and option buttons work for screen readers and other accessibility tools (before, they only looked switched: nothing was saved).

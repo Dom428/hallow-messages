@@ -304,20 +304,20 @@ namespace HallowMessages
             else
             {
                 var a = C.Attached; var img = Photos.PictureBytes(a.Jpeg, 96);
-                var th = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(7), Margin = new Thickness(0, 0, 10, 0), Background = img != null ? (Brush)new ImageBrush(img) { Stretch = Stretch.UniformToFill } : Ui.Res("Line") };
+                var th = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 10, 0), Background = img != null ? (Brush)new ImageBrush(img) { Stretch = Stretch.UniformToFill } : Ui.Res("Line") };
                 AName(th, "The picture to send"); DockPanel.SetDock(th, Dock.Left); dp.Children.Add(th);
                 text.Children.Add(T("Picture · " + Pictures.Size(a.Jpeg.Length) + " · " + a.Width + " × " + a.Height, 12, "Text", FontWeights.SemiBold));
                 text.Children.Add(Muted("Goes from your phone as a picture message (MMS)"));
             }
             dp.Children.Add(text);
-            return new Border { Child = dp, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(10), Padding = new Thickness(6, 6, 4, 6), Margin = new Thickness(0, 0, 0, 8), HorizontalAlignment = HorizontalAlignment.Left, MaxWidth = 440 };
+            return new Border { Child = dp, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(16), Padding = new Thickness(6, 6, 4, 6), Margin = new Thickness(0, 0, 0, 8), HorizontalAlignment = HorizontalAlignment.Left, MaxWidth = 440 };
         }
         // a picture sent from this PC, in its bubble (from memory)
         UIElement LocalPicture(MmsPart p)
         {
             var b = Photos.PictureBytes(p.Bytes, 520); if (b == null) return null;   // 1.7: decoded once (Photos17.cs)
             double w = Math.Min(260, b.PixelWidth), h = w * b.PixelHeight / Math.Max(1, b.PixelWidth); if (h > 300) { w = w * 300 / h; h = 300; }
-            var img = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 0, 2), Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill }, ToolTip = "Sent from this PC" };
+            var img = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(16), Margin = new Thickness(0, 0, 0, 2), Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill }, ToolTip = "Sent from this PC" };
             AName(img, "Picture sent from this PC");
             return img;
         }

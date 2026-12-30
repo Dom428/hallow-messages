@@ -101,7 +101,7 @@ namespace HallowMessages
             Detach(compose); Detach(search); Detach(toBox); foreach (var r in replies.Values) Detach(r);
             narrowNow = Narrow; scroll = null; thread = null; counter = null; composeHint = null;
             var root = new DockPanel { LastChildFill = true };
-            var top = Nav(); DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
+            var rail = Nav(); DockPanel.SetDock(rail, Dock.Left); root.Children.Add(rail);
             var bar = StatusBar(); DockPanel.SetDock(bar, Dock.Bottom); root.Children.Add(bar);
             if (!string.IsNullOrEmpty(C.Message)) { var m = MessageBar(C.Message, () => C.Say(null)); DockPanel.SetDock(m, Dock.Top); root.Children.Add(m); }
             if (C.InCall != null) { var ib = InCallBar(); DockPanel.SetDock(ib, Dock.Top); root.Children.Add(ib); }   // 1.4: a call answered here (Answer14.cs)
@@ -152,7 +152,7 @@ namespace HallowMessages
             var x = Ui.IconBtn("x", "Dismiss", close); DockPanel.SetDock(x, Dock.Right); g.Children.Add(x);
             var ic = Ic("circle-info", 15, Accent.Brush); ic.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(ic, Dock.Left); g.Children.Add(ic);
             var tb = Wrap(text, "Text"); tb.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(tb);
-            return new Border { Child = g, Background = Ui.Res("Panel"), Padding = new Thickness(20, 8, 12, 8) };
+            return new Border { Child = g, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(16), Margin = new Thickness(12, 12, 12, 0), Padding = new Thickness(16, 6, 8, 6) };
         }
         Border Banner(string icon, Brush iconBrush, string text, UIElement button)
         {
@@ -160,7 +160,7 @@ namespace HallowMessages
             if (button != null) { var fe = button as FrameworkElement; if (fe != null) { fe.Margin = new Thickness(12, 0, 0, 0); fe.VerticalAlignment = VerticalAlignment.Center; } DockPanel.SetDock(button, Dock.Right); g.Children.Add(button); }
             var ic = Ic(icon, 14, iconBrush); ic.Margin = new Thickness(0, 0, 10, 0); DockPanel.SetDock(ic, Dock.Left); g.Children.Add(ic);
             var tb = WrapMuted(text); tb.VerticalAlignment = VerticalAlignment.Center; tb.Foreground = Ui.Res("Text"); tb.FontSize = 12; g.Children.Add(tb);
-            return new Border { Child = g, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 8, 10, 8), Margin = new Thickness(0, 0, 0, 8) };
+            return new Border { Child = g, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 8, 10, 8), Margin = new Thickness(0, 0, 0, 8) };
         }
         UIElement Header(string title, string sub, params UIElement[] right)
         {
@@ -174,7 +174,13 @@ namespace HallowMessages
             dp.Children.Add(left);
             return dp;
         }
-        static Border Card(UIElement child) { return new Border { Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(20, 14, 20, 16), Margin = new Thickness(0, 0, 0, 14), Child = child }; }
+        static Border Card(UIElement child) { return new Border { Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(20, 14, 20, 16), Margin = new Thickness(0, 0, 0, 14), Child = child }; }
+        // 1.9: a page is at most as wide as it reads well, and starts next to the bar
+        ScrollViewer Scroller(StackPanel page)
+        {
+            var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = page.MaxWidth + page.Margin.Left + page.Margin.Right }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+            g.Children.Add(page); return Scroller((UIElement)g);
+        }
         ScrollViewer Scroller(UIElement child) { var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = child, Focusable = false }; scroll = sv; return sv; }
         static StackPanel PageStack() { return new StackPanel { Margin = new Thickness(24, 20, 24, 24), MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Stretch }; }
         static Button Primary(string label, string tip, Action click)
@@ -203,38 +209,26 @@ namespace HallowMessages
         }
         static Border Badge(int n)
         {
-            return new Border { Background = Accent.FillBrush, CornerRadius = new CornerRadius(9), MinWidth = 18, Height = 18, Padding = new Thickness(5, 0, 5, 0), HorizontalAlignment = HorizontalAlignment.Right,
+            return new Border { Background = Accent.FillBrush, CornerRadius = new CornerRadius(12), MinWidth = 18, Height = 18, Padding = new Thickness(5, 0, 5, 0), HorizontalAlignment = HorizontalAlignment.Right,
                 Child = new TextBlock { Text = n > 99 ? "99+" : n.ToString(), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Accent.FillTextBrush, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
         }
 
         // ================================================================ navigation
-        UIElement Nav()
+        // 1.9 (Graphite): the pages are icons in a bar on the left (Rail.cs) with Settings at its bottom; each page shows its own title
+        Rail Nav()
         {
-            var g = new Grid { Height = 52 };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
-            brand.Children.Add(new Image { Source = Program.AppIcon(), Width = 22, Height = 22, Margin = new Thickness(0, 0, 9, 0) });
-            if (!Narrow) brand.Children.Add(T("Hallow Messages", 14, "Text", FontWeights.SemiBold));
-            g.Children.Add(brand);
-            var tabs = new StackPanel { Orientation = Orientation.Horizontal, ClipToBounds = true };
-            tabs.Children.Add(NavItem("messages", "Messages", C.UnreadTotal > 0 ? C.UnreadTotal.ToString() : null));
-            tabs.Children.Add(NavItem("notifications", "Notifications", C.Notices.Count > 0 ? C.Notices.Count.ToString() : null));
-            if (C.Status.ScheduleV > 0 || C.Schedules.Count > 0 || Page == "scheduled") tabs.Children.Add(NavItem("scheduled", "Scheduled", C.ScheduledOpen > 0 ? C.ScheduledOpen.ToString() : null));   // 1.3
-            Grid.SetColumn(tabs, 1); g.Children.Add(tabs);
-            var gear = new SwitchToggle { Content = "Settings", Tag = "icon", Style = Ui.St("Ghost"), Padding = new Thickness(9, 8, 9, 8), ToolTip = "Settings", IsChecked = Page == "settings", Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
-            gear.Click += (s, e) => Go("settings"); AName(gear, "Settings");
-            Grid.SetColumn(gear, 2); g.Children.Add(gear);
-            return new Border { Background = Ui.Res("Bg"), Child = g };
-        }
-        UIElement NavItem(string page, string label, string count)
-        {
-            var tb = new TextBlock(); tb.Inlines.Add(new Run(label));
-            if (count != null) tb.Inlines.Add(new Run("  " + count) { FontWeight = FontWeights.Normal, Foreground = Ui.Res("Muted") });
-            var b = new SwitchToggle { Content = tb, Style = Ui.St("Tab"), IsChecked = Page == page };
-            b.Click += (s, e) => Go(page); AName(b, label);
-            return b;
+            var rail = new Rail(Program.AppIcon(), "Hallow Messages " + Program.Version);
+            Action<string, string, string, string, int> page = (id, label, icon, tip, count) =>
+            {
+                var b = new RailButton(label, icon, tip) { Tag = id, Badge = RailButton.Count(count), IsChecked = Page == id };
+                b.Click += (s, e) => Go(id);
+                (id == "settings" ? rail.End : rail.Pages).Children.Add(b);
+            };
+            page("messages", "Messages", "comments", null, C.UnreadTotal);
+            page("notifications", "Notifications", "bell", "Phone notifications", C.Notices.Count);
+            if (C.Status.ScheduleV > 0 || C.Schedules.Count > 0 || Page == "scheduled") page("scheduled", "Scheduled", "clock", "Scheduled texts", C.ScheduledOpen);   // 1.3
+            page("settings", "Settings", "gear", null, 0);
+            return rail;
         }
         UIElement StatusBar()
         {
@@ -257,7 +251,7 @@ namespace HallowMessages
             if (C.Sending > 0) st += "  ·  sending " + Fmt.Count(C.Sending, "text");
             var t = T(st, 11, "Muted", FontWeights.Normal); left.Children.Add(t);
             dp.Children.Add(left);
-            return new Border { Height = 28, Background = Ui.Res("Bg"), Child = dp };
+            return new Border { Height = 30, Background = Ui.Res("Bg"), Child = dp };
         }
         Border CallBar()
         {
@@ -268,7 +262,7 @@ namespace HallowMessages
             sp.Children.Add(T("Incoming call - " + C.Call.Who, 13, "Text", FontWeights.SemiBold));
             sp.Children.Add(Muted("Answer on the phone, or decline it here."));
             g.Children.Add(sp);
-            return new Border { Child = g, Background = Ui.Res("PanelHi"), Padding = new Thickness(20, 8, 16, 8) };
+            return new Border { Child = g, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(16), Margin = new Thickness(12, 12, 12, 0), Padding = new Thickness(16, 8, 12, 8) };
         }
 
         // ================================================================ Messages
@@ -281,10 +275,10 @@ namespace HallowMessages
             else
             {
                 var g = new Grid();
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star), MinWidth = 290, MaxWidth = 330 });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5, GridUnitType.Star) });
                 var l = LeftSide(); g.Children.Add(l);
-                var r = new Border { Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(10, 0, 0, 0), Child = RightSide() };
+                var r = new Border { Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(18), Margin = new Thickness(0, 12, 12, 0), Child = RightSide() };   // 1.9: a round card
                 Grid.SetColumn(r, 1); g.Children.Add(r);
                 main = g;
             }
@@ -293,11 +287,11 @@ namespace HallowMessages
         }
         StackPanel Banners()
         {
-            var sp = new StackPanel { Margin = new Thickness(16, 0, 16, 0) };
+            var sp = new StackPanel();
             if (!C.Ready && C.ThreadsLoaded) sp.Children.Add(Banner("triangle-exclamation", Amber, StateWords(C.State)[0] + " - you see what was loaded before. Hallow Messages reconnects by itself.", Ui.Ghost("Check again", null, C.Connect)));
             else if (C.Ready && !C.Status.PhoneOnline) sp.Children.Add(Banner("mobile-screen", Amber, "Your phone isn't connected right now" + (C.Status.LastSeen.HasValue ? " (last seen " + Fmt.ListTime(C.Status.LastSeen.Value, C.Now()) + ")" : "") + ". You see what Hallow Remote has; new texts arrive when it's back.", null));
             else if (C.Ready && (C.Status.Missing.Count > 0)) sp.Children.Add(Banner("lock", Ui.Res("Muted"), "Remote for Android isn't allowed: " + string.Join(", ", C.Status.Missing) + ". " + MissingWhat() + " Allow it on the phone: Settings > Apps > Remote for Android > Permissions.", null));
-            if (sp.Children.Count > 0) sp.Margin = new Thickness(16, 0, 16, 4);
+            if (sp.Children.Count > 0) sp.Margin = new Thickness(12, 12, 12, -8);
             return sp;
         }
         string MissingWhat()
@@ -314,8 +308,8 @@ namespace HallowMessages
         // ---- the list
         UIElement LeftSide()
         {
-            var dp = new DockPanel { Margin = new Thickness(12, 4, 8, 0) };
-            var top = new DockPanel { Margin = new Thickness(4, 4, 0, 10) };
+            var dp = new DockPanel { Margin = new Thickness(12, 8, 10, 0) };
+            var top = new DockPanel { Margin = new Thickness(0, 4, 0, 10) };
             var nb = Ui.IconBtn("New message", "New message (Ctrl+N)", C.StartNew); nb.Margin = new Thickness(6, 0, 0, 0); AName(nb, "New message");
             DockPanel.SetDock(nb, Dock.Right); top.Children.Add(nb);
             var dpb = Ui.IconBtn("Dial pad", "Call a number from your phone (Ctrl+D)", () => C.OpenDialPad(null)); dpb.Margin = new Thickness(6, 0, 0, 0); AName(dpb, "Dial pad");   // 1.2
@@ -357,7 +351,7 @@ namespace HallowMessages
         }
         Border RowShell(UIElement content, bool selected, Action click, ContextMenu menu)
         {
-            var b = new Border { Child = content, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 9, 10, 9), Margin = new Thickness(0, 0, 0, 2), Background = selected ? Ui.Res("SelBg") : Brushes.Transparent, Cursor = Cursors.Hand, ContextMenu = menu };
+            var b = new Border { Child = content, CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 9, 10, 9), Margin = new Thickness(0, 0, 0, 2), Background = selected ? Ui.Res("PanelHi") : Brushes.Transparent, Cursor = Cursors.Hand, ContextMenu = menu };
             if (!selected) { b.MouseEnter += (s, e) => b.Background = Ui.Res("HoverBg"); b.MouseLeave += (s, e) => b.Background = Brushes.Transparent; }
             b.MouseLeftButtonUp += (s, e) => { if (click != null) click(); };
             return b;
@@ -369,7 +363,7 @@ namespace HallowMessages
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var av = Avatar(c.Group ? "#" : c.Title, c.Group ? null : c.Photo, 40, c.Group ? null : Photos.ConvOwner(c)); av.Margin = new Thickness(0, 0, 12, 0);
-            if (c.Group) { var gg = (Grid)av; gg.Children.Clear(); gg.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromRgb(0x6A, 0x60, 0x86)) }); var gi = Icons.Make("comments", 16, Brushes.White); gi.HorizontalAlignment = HorizontalAlignment.Center; gi.VerticalAlignment = VerticalAlignment.Center; gg.Children.Add(gi); }
+            if (c.Group) { var gg = (Grid)av; gg.Children.Clear(); gg.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromRgb(0x6A, 0x71, 0x7D)) }); var gi = Icons.Make("comments", 16, Brushes.White); gi.HorizontalAlignment = HorizontalAlignment.Center; gi.VerticalAlignment = VerticalAlignment.Center; gg.Children.Add(gi); }
             g.Children.Add(av);
             var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var name = T(c.Title, 13, "Text", c.Unread > 0 ? FontWeights.Bold : FontWeights.SemiBold);
@@ -599,7 +593,7 @@ namespace HallowMessages
         static FrameworkElement GroupAvatar(double size)
         {
             var g = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
-            g.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromRgb(0x6A, 0x60, 0x86)) });
+            g.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromRgb(0x6A, 0x71, 0x7D)) });
             var gi = Icons.Make("comments", size * 0.4, Brushes.White); gi.HorizontalAlignment = HorizontalAlignment.Center; gi.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(gi);
             return g;
         }
@@ -612,14 +606,14 @@ namespace HallowMessages
                 {
                     var b = Photos.PictureFile(p.File, 520);   // 1.7: decoded once and kept in memory - a redraw doesn't read the file again
                     double w = Math.Min(260, b.PixelWidth), h = w * b.PixelHeight / Math.Max(1, b.PixelWidth); if (h > 300) { w = w * 300 / h; h = 300; }
-                    var img = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(12), Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill }, Cursor = Cursors.Hand, ToolTip = "Open the picture" };
+                    var img = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(16), Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill }, Cursor = Cursors.Hand, ToolTip = "Open the picture" };
                     img.MouseLeftButtonUp += (s, e) => C.OpenPicture(p);
                     AName(img, "Picture - click to open");
                     return img;
                 }
                 catch { p.Failed = true; }
             }
-            var g = new Border { Width = 220, Height = 140, CornerRadius = new CornerRadius(12), Background = Ui.Res("Line") };
+            var g = new Border { Width = 220, Height = 140, CornerRadius = new CornerRadius(16), Background = Ui.Res("Line") };
             var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var ic = Ic(p.Failed ? "image" : "spinner", 20, Ui.Res("Muted")); ic.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(ic);
             var t = Muted(p.Failed ? "The picture didn't come" : "Getting the picture..."); t.Margin = new Thickness(0, 6, 0, 0); t.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(t);
@@ -778,7 +772,7 @@ namespace HallowMessages
                 sp.Children.Add(actions);
             }
             dp.Children.Add(sp);
-            return new Border { Child = dp, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 12, 16, 14), Margin = new Thickness(0, 0, 0, 10) };
+            return new Border { Child = dp, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 12, 16, 14), Margin = new Thickness(0, 0, 0, 10) };
         }
         // the snaps open a reply box like a click would
         public void OpenReply(string key) { replyOpen.Add(key); Rebuild(); }

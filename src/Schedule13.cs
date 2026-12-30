@@ -284,7 +284,7 @@ namespace HallowMessages
             Result = "ok"; if (IsVisible) Close(); return null;
         }
         void Go2() { Go(); }
-        public FrameworkElement Card { get { var c = (FrameworkElement)Content; Content = null; return new Border { Child = c, Background = Ui.Res("Bg"), Width = 404, CornerRadius = new CornerRadius(8) }; } }   // --snap: the window's face (in a 420 px card)
+        public FrameworkElement Card { get { var c = (FrameworkElement)Content; Content = null; return new Border { Child = c, Background = Ui.Res("Bg"), Width = 404, CornerRadius = new CornerRadius(12) }; } }   // --snap: the window's face (in a 420 px card)
         public new bool? ShowDialog() { if (ShowHook != null) return ShowHook(this); return base.ShowDialog(); }
     }
 

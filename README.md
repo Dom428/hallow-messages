@@ -17,6 +17,11 @@ this PC** needs Hallow Remote 1.35 and Remote for Android 1.12 (with *Answer cal
 with this PC over Bluetooth. **Sending a picture** and **your contacts in New message** need Hallow Remote 1.36 and Remote for Android 1.14.
 **iPhone / Android tags** and **Spam & blocked staying off this PC** need Hallow Remote 1.38 and Remote for Android 1.17 (with Hallow Messages for Android 1.12).
 
+## What's new in 1.9
+
+- **A new look**: neutral black or clean white, rounder corners, the pages as icons in a slim bar on the left (hover for the name)
+  with Settings at the bottom, and the open conversation on its own round card. The bubble colours look the same as before.
+
 ## What's new in 1.8
 
 - **Switches, tabs and option buttons work for screen readers and other accessibility tools** (before, they only looked switched: nothing was saved).
@@ -91,7 +96,7 @@ with this PC over Bluetooth. **Sending a picture** and **your contacts in New me
   `has:picture`, `before:2026-01-31`, `after:2025-06-01`, `on:yesterday`. A result opens its conversation **at that text**
   (marked), with *Show the newest* to go back; *Load older messages* goes back as far as the history does.
 - **Scheduled texts** - the clock button under **Send** (*Schedule*): write the text, pick the day and time (or *In 1 hour*,
-  *Tonight 8 PM*, *Tomorrow 9 AM*), and your **phone** sends it then - with this PC off too. A **Scheduled** tab lists them:
+  *Tonight 8 PM*, *Tomorrow 9 AM*), and your **phone** sends it then - with this PC off too. A **Scheduled** page lists them:
   **Edit** the words or the time, **Cancel it** (asks first). If the phone was off and a text is more than a day late, the phone
   holds it: **Send now** asks first. When the phone only allows inexact alarms it says so (it may go a few minutes late).
 - **Phone backups** - Settings > *Phone backups* shows the backups Hallow Messages for Android sends to this PC through Remote for

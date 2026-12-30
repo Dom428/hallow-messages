@@ -168,7 +168,7 @@ namespace HallowMessages
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
             var t = T(p.Shown, 12, "Text", FontWeights.SemiBold); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(10, 0, 2, 0); t.ToolTip = p.Number; sp.Children.Add(t);
             var x = Ui.IconBtn("x", "Remove " + p.Shown, () => C.RemovePerson(p)); x.Padding = new Thickness(6, 4, 6, 4); AName(x, "Remove " + p.Shown); sp.Children.Add(x);
-            return new Border { Child = sp, Background = Ui.Res("SelBg"), CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 0, 6, 6) };
+            return new Border { Child = sp, Background = Ui.Res("SelBg"), CornerRadius = new CornerRadius(18), Margin = new Thickness(0, 0, 6, 6) };
         }
         UIElement ContactRow(PhoneContact c, ContactNumber only)
         {

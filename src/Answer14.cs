@@ -345,7 +345,7 @@ namespace HallowMessages
             sp.Children.Add(T("Incoming call - " + C.Call.Who, 13, "Text", FontWeights.SemiBold));
             sp.Children.Add(Muted(C.CanAnswer ? "Answer here to talk through this PC - it rings on your phone too." : "Answer on the phone, or decline it here."));
             g.Children.Add(sp);
-            return new Border { Child = g, Background = Ui.Res("PanelHi"), Padding = new Thickness(20, 8, 16, 8) };
+            return new Border { Child = g, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(16), Margin = new Thickness(12, 12, 12, 0), Padding = new Thickness(16, 8, 12, 8) };
         }
         // the call answered here: who, the timer, where the sound is, Mute, Move audio, End call
         Border InCallBar()
@@ -383,7 +383,7 @@ namespace HallowMessages
                 add(Ui.Ghost("Close", null, C.CloseInCall));
             }
             outer.Children.Add(row);
-            return new Border { Child = outer, Background = Ui.Res("PanelHi"), Padding = new Thickness(20, 8, 16, 6) };
+            return new Border { Child = outer, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(16), Margin = new Thickness(12, 12, 12, 0), Padding = new Thickness(16, 8, 12, 6) };
         }
         // Settings: each step, done or not, with what fixes it
         UIElement AnswerCard()

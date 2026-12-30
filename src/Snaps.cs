@@ -149,6 +149,13 @@ namespace HallowMessages
                     All15(dir, look, tag, wide, h, narrow);   // 1.5: a picture from this PC, your contacts in New message (Snaps15.cs)
                     All16(dir, look, tag, wide, h, narrow);   // 1.6: the phone type, their bubbles, a conversation the phone no longer lists (Snaps16.cs)
                     All17(dir, look, tag, wide, h, narrow);   // 1.7: contact photos from the shared in-memory cache (Snaps17.cs)
+                    // 1.9: the smallest window (a call, a message and every page in the bar) and the narrowest one with the list and the conversation
+                    if (narrow)
+                    {
+                        Make(560, null, out c, out w, out r); c.OpenThread(c.Threads.First(t => t.Id == "t2")); c.Say("Copied."); w.Rebuild();
+                        Save(w, dir, "look19-smallest-" + look, w.MinWidth - 16, w.MinHeight - 39); w.Go("scheduled"); Save(w, dir, "look19-smallest-scheduled-" + look, w.MinWidth - 16, w.MinHeight - 39); Done(w);
+                        Make(MainWindow.NarrowBelow, null, out c, out w, out r); c.OpenThread(c.Threads.First(t => t.Id == "t1")); w.Rebuild(); Save(w, dir, "look19-two-" + look, MainWindow.NarrowBelow - 16, 620); Done(w);
+                    }
                     Ask.Answer = s => { asked = s; return false; };
                     // every state before there's anything to show
                     foreach (var st in new[] { "not-installed", "not-running", "too-old", "not-paired", "messages-off", "no-sms-permission", "checking" })

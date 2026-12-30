@@ -1,6 +1,11 @@
 # Hallow Messages - roadmap
 
-## 1.8 (this version)
+## 1.9 (this version)
+- A new look (the family's Graphite): neutral black or clean white, rounder corners, the pages as icons in a slim bar on the left with
+  Settings at the bottom (`Rail.cs`), the open conversation as a round card, call and message bars as round cards. The bubble colours are
+  unchanged; the grey choice is a neutral grey now. No feature changed
+
+## 1.8
 - Switches, tabs and option buttons work for screen readers and other accessibility tools (`Switches.cs`)
 
 ## 1.7

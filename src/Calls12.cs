@@ -379,11 +379,11 @@ namespace HallowMessages
             var sp = new StackPanel { Width = Width - 32 };
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
             var x = Ui.IconBtn("x", "Close (Esc)", close); x.Padding = new Thickness(7, 5, 7, 5); AName(x, "Close"); DockPanel.SetDock(x, Dock.Right); head.Children.Add(x);
-            var hi = Icons.Make("phone", 15, Accent.Brush); hi.VerticalAlignment = VerticalAlignment.Center; hi.Margin = new Thickness(0, 0, 9, 0); DockPanel.SetDock(hi, Dock.Left); head.Children.Add(hi);
+            var hi = Icons.Make("phone", 15, Ui.Res("Muted")); hi.VerticalAlignment = VerticalAlignment.Center; hi.Margin = new Thickness(0, 0, 9, 0); DockPanel.SetDock(hi, Dock.Left); head.Children.Add(hi);
             var ht = T("Call from your phone", 14, "Text", FontWeights.SemiBold); ht.VerticalAlignment = VerticalAlignment.Center; head.Children.Add(ht);
             sp.Children.Add(head);
             if (c.Outgoing != null) Calling(c, sp); else Pad(c, sp, box);
-            return new Border { Child = sp, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 12, 16, 16), Width = Width, BorderBrush = Ui.Res("Line"), BorderThickness = new Thickness(1) };
+            return new Border { Child = sp, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 12, 16, 16), Width = Width, BorderBrush = Ui.Res("Line"), BorderThickness = new Thickness(1) };
         }
         static void Pad(Controller c, StackPanel sp, TextBox box)
         {
@@ -454,7 +454,7 @@ namespace HallowMessages
             var st = new StackPanel(); st.Children.Add(T(title, 12, "Text", FontWeights.SemiBold));
             var t = W(text, "Muted", 11); t.Margin = new Thickness(0, 2, 0, 0); st.Children.Add(t);
             dp.Children.Add(st);
-            return new Border { Child = dp, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 10, 9), Margin = new Thickness(0, 0, 0, 10) };
+            return new Border { Child = dp, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 8, 10, 9), Margin = new Thickness(0, 0, 0, 10) };
         }
         static void Calling(Controller c, StackPanel sp)
         {
@@ -585,7 +585,7 @@ namespace HallowMessages
             sp.Children.Add(T("Calling " + call.Who + "... on your phone", 13, "Text", FontWeights.SemiBold));
             sp.Children.Add(Muted(call.EndError ?? Controller.StageWords(call)));
             g.Children.Add(sp);
-            return new Border { Child = g, Background = Ui.Res("PanelHi"), Padding = new Thickness(20, 8, 16, 8) };
+            return new Border { Child = g, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(16), Margin = new Thickness(12, 12, 12, 0), Padding = new Thickness(16, 8, 12, 8) };
         }
     }
 }

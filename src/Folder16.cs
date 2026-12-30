@@ -36,11 +36,11 @@ namespace HallowMessages
     {
         public const string Default = "default", Grey = "grey";
         public static string Normalize(string s) { return s == Grey ? Grey : Default; }
-        // [dark, light] per tint; the bubble text is Theme's Text (#ECE8F4 dark, #1E1A26 light)
+        // [dark, light] per tint; the bubble text is Theme's Text (#ECEEF1 dark, #16181C light)
         static readonly Dictionary<string, string[]> Tints = new Dictionary<string, string[]> {
             { "blue", new[] { "#1F3352", "#D6E5FA" } }, { "lilac", new[] { "#33284D", "#E2D7F5" } }, { "slate", new[] { "#262F3D", "#DFE5EE" } },
             { "sand", new[] { "#3A2F1E", "#F5E9D3" } }, { "rose", new[] { "#43263A", "#F7DFEA" } } };
-        public const string DarkText = "#ECE8F4", LightText = "#1E1A26";
+        public const string DarkText = "#ECEEF1", LightText = "#16181C";
         public static IEnumerable<string> All(bool light) { return Tints.Values.Select(v => light ? v[1] : v[0]); }
         /// <summary>which tint the other person's bubbles get: by phone type, moved off the accent's hue when they're too close</summary>
         public static string Name(string device, string accentHex)
@@ -140,13 +140,13 @@ namespace HallowMessages
         static UIElement DeviceTag(string label)
         {
             var t = new TextBlock { Text = label, FontSize = 11, Foreground = Ui.Res("Muted"), VerticalAlignment = VerticalAlignment.Center };
-            var b = new Border { Child = t, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 1, 7, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Your phone's Hallow Messages knows they're on " + label };
+            var b = new Border { Child = t, Background = Ui.Res("PanelHi"), CornerRadius = new CornerRadius(12), Padding = new Thickness(7, 1, 7, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Your phone's Hallow Messages knows they're on " + label };
             AName(b, "On " + label);
             return b;
         }
         Brush InBrush(Conversation c)
         {
-            var col = C.InBubble(c); if (col == null) return Ui.Res("PanelHi");
+            var col = C.InBubble(c); if (col == null) return Ui.Res("GreyBubble");
             var b = new SolidColorBrush(col.Value); b.Freeze(); return b;
         }
         UIElement BubblesChoice()

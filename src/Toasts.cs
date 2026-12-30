@@ -32,7 +32,7 @@ namespace HallowMessages
         {
             return new Border
             {
-                Child = child, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 12, 12, 14), Width = W,
+                Child = child, Background = Ui.Res("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 12, 12, 14), Width = W,
                 BorderBrush = Ui.Res("Line"), BorderThickness = new Thickness(1), Margin = new Thickness(12),
                 Effect = new DropShadowEffect { BlurRadius = 20, ShadowDepth = 3, Opacity = Look.IsLight ? 0.16 : 0.4, Color = Colors.Black },
             };
@@ -76,7 +76,7 @@ namespace HallowMessages
             var tm = new TextBlock { Text = Fmt.Time(p.At), FontSize = 11, Foreground = Ui.Res("Muted"), Margin = new Thickness(8, 1, 0, 0) }; DockPanel.SetDock(tm, Dock.Right); top.Children.Add(tm);
             top.Children.Add(new TextBlock { Text = p.Title, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Ui.Res("Text"), TextTrimming = TextTrimming.CharacterEllipsis });
             right.Children.Add(top);
-            if (p.Sender != null) right.Children.Add(new TextBlock { Text = p.Sender, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Accent.Brush, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+            if (p.Sender != null) right.Children.Add(new TextBlock { Text = p.Sender, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Ui.Res("Muted"), Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             var text = new TextBlock { Text = Fmt.OneLine(p.Text, 240), FontSize = 12.5, Foreground = Ui.Res(p.Hidden ? "Muted" : "Text"), TextWrapping = TextWrapping.Wrap, MaxHeight = 54, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0), LineHeight = 18 };
             if (p.Hidden) text.FontStyle = FontStyles.Italic;
             right.Children.Add(text);
@@ -121,7 +121,7 @@ namespace HallowMessages
         static FrameworkElement GroupAvatar(double size)
         {
             var g = new Grid { Width = size, Height = size };
-            g.Children.Add(new System.Windows.Shapes.Ellipse { Fill = new SolidColorBrush(Color.FromRgb(0x6A, 0x60, 0x86)) });
+            g.Children.Add(new System.Windows.Shapes.Ellipse { Fill = new SolidColorBrush(Color.FromRgb(0x6A, 0x71, 0x7D)) });
             var gi = Icons.Make("comments", size * 0.42, Brushes.White); gi.HorizontalAlignment = HorizontalAlignment.Center; gi.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(gi);
             return g;
         }
@@ -133,11 +133,11 @@ namespace HallowMessages
                 {
                     var b = Photos.PictureFile(p.PictureFile, 320);   // 1.7: decoded once (Photos17.cs)
                     double w = 160, h = w * b.PixelHeight / Math.Max(1, b.PixelWidth); if (h > 110) { w = w * 110 / h; h = 110; }
-                    return new Border { Width = w, Height = h, CornerRadius = new CornerRadius(8), Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill }, Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "The picture - Open shows it in the conversation" };
+                    return new Border { Width = w, Height = h, CornerRadius = new CornerRadius(12), Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill }, Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "The picture - Open shows it in the conversation" };
                 }
                 catch { }
             }
-            var ph = new Border { Width = 160, Height = 34, CornerRadius = new CornerRadius(8), Background = Ui.Res("PanelHi"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            var ph = new Border { Width = 160, Height = 34, CornerRadius = new CornerRadius(12), Background = Ui.Res("PanelHi"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var ic = Icons.Make("image", 12, Ui.Res("Muted")); ic.Margin = new Thickness(0, 0, 6, 0); ic.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(ic);
             row.Children.Add(new TextBlock { Text = p.PictureFailed ? "Picture - open to see it" : "Getting the picture...", FontSize = 11, Foreground = Ui.Res("Muted"), VerticalAlignment = VerticalAlignment.Center });
